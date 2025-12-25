@@ -3,18 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>1D Linear Journey & Photo Gallery</title>
+    <title>Journey to Hikone, Taiwan, Seoul, Singapore & Himeji</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+KR:wght@400;500;700&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=Indie+Flower&display=swap'); /* 손글씨 폰트 추가 */
+        /* 귀여운 손글씨 폰트들 (한국어: Gaegu, 일본어: Yomogi, 영어: Patrick Hand) */
+        @import url('https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&family=Yomogi&display=swap');
 
         body {
             margin: 0;
             overflow: hidden;
-            background-color: #0f172a;
-            font-family: 'Inter', 'Noto Sans KR', sans-serif;
-            color: #f8fafc;
+            background-color: #f0f9ff;
+            /* 폰트 적용 순서: 영어 -> 한국어 -> 일본어 -> 기본 */
+            font-family: 'Patrick Hand', 'Gaegu', 'Yomogi', cursive, sans-serif;
+            color: #1e293b;
         }
 
         #canvas-container {
@@ -23,14 +24,34 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(to right, #0f172a, #1e293b);
+            background: linear-gradient(to bottom, #bfdbfe, #eff6ff);
             position: relative;
+        }
+
+        /* --- Background Decorations --- */
+        .deco-item {
+            position: absolute;
+            opacity: 0.8; 
+            pointer-events: none;
+            z-index: 5;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .deco-item:nth-child(even) {
+            animation-delay: 1.5s;
+            animation-duration: 7s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
         }
 
         /* --- UI Elements --- */
         .info-panel {
             position: absolute;
-            top: 15%;
+            top: 15%; 
             left: 50%;
             transform: translateX(-50%);
             text-align: center;
@@ -41,55 +62,114 @@
         }
 
         .stage-title {
-            font-size: 2.5rem;
-            font-weight: 800;
-            background: linear-gradient(to right, #38bdf8, #818cf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            font-size: 3rem; /* 귀여운 폰트는 조금 더 크게 */
+            font-weight: 700;
+            color: #000000;
             margin-bottom: 1rem;
             line-height: 1.2;
-            text-shadow: 0 10px 30px rgba(56, 189, 248, 0.2);
+            text-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: all 0.5s;
         }
 
         .stage-desc {
-            font-size: 1.1rem;
-            color: #94a3b8;
+            font-size: 1.4rem; /* 설명도 조금 더 크게 */
+            color: #64748b; 
             font-weight: 400;
+        }
+
+        /* --- Main Image --- */
+        #mainImageContainer {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 15;
+            transition: opacity 0.5s ease;
+            pointer-events: none; 
+        }
+        
+        #mainImageContainer img {
+            max-height: 40vh; 
+            max-width: 80vw;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            border: 4px solid white;
         }
 
         .controls {
             position: absolute;
-            bottom: 15%;
+            bottom: 8%; 
             left: 50%;
             transform: translateX(-50%);
             display: flex;
+            flex-direction: column;
+            align-items: center;
             gap: 1rem;
             z-index: 20;
             transition: opacity 0.5s;
         }
 
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
         .btn {
-            padding: 12px 32px;
+            padding: 12px 24px;
             border-radius: 99px;
-            font-weight: 600;
+            font-weight: 700;
             transition: all 0.2s;
             cursor: pointer;
             border: none;
-            font-size: 1rem;
+            font-size: 1.2rem; /* 버튼 폰트 키움 */
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            font-family: 'Patrick Hand', 'Gaegu', 'Yomogi', cursive; /* 버튼에도 폰트 적용 */
         }
 
-        .btn-primary {
-            background: #38bdf8;
-            color: #0f172a;
-            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
-        }
-        .btn-primary:hover { transform: scale(1.05); background: #7dd3fc; }
-
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.1);
+        .btn-hikone {
+            background: #0ea5e9;
             color: white;
         }
-        .btn-secondary:hover { background: rgba(255, 255, 255, 0.2); }
+        .btn-hikone:hover { transform: scale(1.05); background: #38bdf8; }
+
+        .btn-taiwan {
+            background: #f59e0b; /* Amber 500 */
+            color: white;
+        }
+        .btn-taiwan:hover { transform: scale(1.05); background: #fbbf24; }
+
+        .btn-seoul {
+            background: #8b5cf6; /* Violet 500 */
+            color: white;
+        }
+        .btn-seoul:hover { transform: scale(1.05); background: #a78bfa; }
+
+        .btn-singapore {
+            background: #10b981; /* Emerald 500 */
+            color: white;
+        }
+        .btn-singapore:hover { transform: scale(1.05); background: #34d399; }
+
+        .btn-himeji {
+            background: #e11d48; /* Rose 600 */
+            color: white;
+        }
+        .btn-himeji:hover { transform: scale(1.05); background: #f43f5e; }
+
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.6);
+            color: #475569;
+            padding: 8px 20px;
+            font-size: 1rem;
+            backdrop-filter: blur(4px);
+        }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.9); }
 
         canvas {
             position: absolute;
@@ -105,8 +185,8 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(8px);
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(4px);
             z-index: 30;
             display: flex;
             flex-direction: column;
@@ -124,12 +204,12 @@
 
         .polaroid {
             background: white;
-            padding: 15px 15px 50px 15px; /* 하단 여백 늘림 */
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            padding: 15px 15px 50px 15px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
             transform: rotate(-2deg) scale(0.9);
             transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             max-width: 90%;
-            width: 500px; /* 고정 너비 */
+            width: 500px;
         }
         
         .polaroid.show {
@@ -147,45 +227,72 @@
         }
 
         .polaroid-caption {
-            font-family: 'Indie Flower', cursive, sans-serif;
+            font-family: 'Patrick Hand', 'Gaegu', 'Yomogi', cursive; /* 캡션 폰트 일치 */
             color: #333;
-            font-size: 1.5rem;
+            font-size: 2rem; /* 폰트가 얇을 수 있어 크기 키움 */
             text-align: center;
             margin-top: 20px;
-            font-weight: bold;
+            font-weight: 700;
             line-height: 1.2;
         }
-
     </style>
 </head>
 <body>
 
-    <!-- Journey Info -->
-    <div class="info-panel" id="infoPanel">
-        <div class="stage-title" id="stageTitle">Ready to Depart</div>
-        <div class="stage-desc" id="stageDesc">서울에서 히코네까지, 우리만의 특별한 여정</div>
-    </div>
-
-    <!-- 1D Canvas -->
+    <!-- 1D Canvas Container -->
     <div id="canvas-container">
+        
+        <!-- 눈송이 이모티콘 장식 -->
+        <div class="deco-item text-4xl" style="top: 50%; left: 5%; animation-delay: 0.5s;">❄️</div>
+        <div class="deco-item text-4xl" style="top: 40%; right: 5%; animation-delay: 2.5s;">❄️</div>
+        <div class="deco-item text-4xl" style="top: 15%; left: 15%; animation-delay: 1.0s;">❄️</div>
+        <div class="deco-item text-4xl" style="bottom: 25%; right: 12%; animation-delay: 3.5s;">❄️</div>
+        <div class="deco-item text-4xl" style="top: 8%; right: 35%; animation-delay: 0.2s;">❄️</div>
+        <div class="deco-item text-4xl" style="bottom: 15%; left: 25%; animation-delay: 4.0s;">❄️</div>
+        <div class="deco-item text-4xl" style="top: 65%; right: 20%; animation-delay: 1.8s;">❄️</div>
+
+        <!-- Journey Info -->
+        <div class="info-panel" id="infoPanel">
+            <div class="stage-title" id="stageTitle">リサ & ヨンソク ラブストーリー</div>
+            <div class="stage-desc" id="stageDesc"></div> 
+        </div>
+
+        <!-- Main Center Image -->
+        <div id="mainImageContainer">
+            <img src="https://lh3.googleusercontent.com/d/1LYcO1mcAuABlY9lgMNhuqBShiQ1dOM3q" alt="Main Couple Photo">
+        </div>
+
         <canvas id="timelineCanvas"></canvas>
         
         <!-- Photo Gallery (Hidden initially) -->
         <div id="photoOverlay">
             <div class="polaroid" id="polaroidFrame">
                 <img id="photoImg" src="" alt="Memory">
-                <div class="polaroid-caption" id="photoCaption">Hikone Memories</div>
+                <div class="polaroid-caption" id="photoCaption">Memories</div>
             </div>
-            <button id="replayBtn" class="mt-8 px-6 py-2 rounded-full border border-white/30 text-white hover:bg-white/10 transition">
-                Replay Journey
-            </button>
         </div>
-    </div>
-
-    <!-- Buttons -->
-    <div class="controls" id="controls">
-        <button id="startBtn" class="btn btn-primary">Start Journey</button>
-        <button id="resetBtn" class="btn btn-secondary">Reset</button>
+        
+        <!-- Controls -->
+        <div class="controls" id="controls">
+            <div class="button-group">
+                <button id="startHikoneBtn" class="btn btn-hikone">
+                    <span>🏯</span> 彦根旅行
+                </button>
+                <button id="startTaiwanBtn" class="btn btn-taiwan">
+                    <span>🏮</span> 대만 여행
+                </button>
+                <button id="startSeoulBtn" class="btn btn-seoul">
+                    <span>🇰🇷</span> 서울 여행
+                </button>
+                <button id="startSingaporeBtn" class="btn btn-singapore">
+                    <span>🦁</span> 싱가포르 여행
+                </button>
+                <button id="startHimejiBtn" class="btn btn-himeji">
+                    <span>🏯</span> 姫路旅行
+                </button>
+            </div>
+            <button id="resetBtn" class="btn btn-secondary" style="display:none;">Back to Menu</button>
+        </div>
     </div>
 
     <script>
@@ -194,82 +301,182 @@
         const stageTitle = document.getElementById('stageTitle');
         const stageDesc = document.getElementById('stageDesc');
         const controls = document.getElementById('controls');
+        const buttonGroup = document.querySelector('.button-group');
+        const resetBtn = document.getElementById('resetBtn');
+        const mainImageContainer = document.getElementById('mainImageContainer');
         
         // Gallery Elements
         const photoOverlay = document.getElementById('photoOverlay');
         const polaroidFrame = document.getElementById('polaroidFrame');
         const photoImg = document.getElementById('photoImg');
         const photoCaption = document.getElementById('photoCaption');
-        const replayBtn = document.getElementById('replayBtn');
+        
+        // --- Data Definitions ---
+        const JOURNEYS = {
+            hikone: {
+                isDual: false,
+                stations: [
+                    { id: 'seoul', name: 'ソウル', x: 0.15, type: 'start' },
+                    { id: 'incheon', name: '仁川', x: 0.40, type: 'airport' },
+                    { id: 'nagoya', name: '名古屋', x: 0.65, type: 'airport' },
+                    { id: 'hikone', name: '彦根', x: 0.85, type: 'end' }
+                ],
+                photos: [
+                    { url: "https://lh3.googleusercontent.com/d/1uORbWJrx82OR4NUWn0TRlMbJHQ7Wsz9N", caption: "初のカップルTシャツ 👕💕" },
+                    { url: "https://lh3.googleusercontent.com/d/172uiCTbdguvZd5zSoDBMbS9blvYbAKib", caption: "仕事帰りの帰り道 🚇🌙" },
+                    { url: "https://lh3.googleusercontent.com/d/1hCz-Hnuo20oke2MD5VZZZ9A0xFRGhsN3", caption: "京都 屋台の唐揚げ 🍗🍺" },
+                    { url: "https://lh3.googleusercontent.com/d/1v26jTqLlK-UjwPnyLIPAMzZwpsqqBqHn", caption: "一発でゲット成功 🧸🕹️" },
+                    { url: "https://lh3.googleusercontent.com/d/1rq4GM2U_XO-q4q8FxODbAFiDkvgdXLAo", caption: "ビバシティでボウリング 🎳🔥" },
+                    { url: "https://lh3.googleusercontent.com/d/1s4PlIDz7l_pCTwIVF9WUvTE1Rc6gvYqv", caption: "AirPodsのプレゼント 🎧🎁" },
+                    { url: "https://lh3.googleusercontent.com/d/1lfT9rjTZYbb6I2MUBCK4BSUZRvnhWtBE", caption: "東福寺旅行 🍁⛩️" },
+                    { url: "https://lh3.googleusercontent.com/d/1OYx9tQHt3wftXXoMTE3V8smkbFkb7J7X", caption: "京都でリサの誕生日〜 💕✨" },
+                    { url: "https://lh3.googleusercontent.com/d/1D9PdA32hPcikztlqzu-fT1NhziIQvuqj", caption: "桃太郎電鉄！！ 🍑✨" },
+                    { url: "https://lh3.googleusercontent.com/d/1i8GkJ5qdqTJml-A26guPB2NjZR1wYToy", caption: "彦根バイバイ 👋🏯" }
+                ]
+            },
+            taiwan: {
+                isDual: true,
+                paths: [
+                    {
+                        yOffset: -60,
+                        stations: [
+                            { id: 'seoul', name: 'SEOUL', x: 0.15, type: 'start' },
+                            { id: 'incheon', name: 'INCHEON', x: 0.45, type: 'airport' },
+                            { id: 'taiwan1', name: 'TAIWAN', x: 0.85, type: 'end' }
+                        ]
+                    },
+                    {
+                        yOffset: 60,
+                        stations: [
+                            { id: 'hikone', name: 'HIKONE', x: 0.15, type: 'start' },
+                            { id: 'kansai', name: 'KANSAI', x: 0.45, type: 'airport' },
+                            { id: 'taiwan2', name: 'TAIWAN', x: 0.85, type: 'end' }
+                        ]
+                    }
+                ],
+                photos: [
+                    { url: "https://lh3.googleusercontent.com/d/1j7SiGpCI7lZYRe4OjILIZ4hD5PUEIApr", caption: "대만 첫날 📸🇹🇼" },
+                    { url: "https://lh3.googleusercontent.com/d/15Np2_a2P704MJ-TO_UbdMclGCoeLEGBi", caption: "버블티 냠냠 🥟🥤" },
+                    { url: "https://lh3.googleusercontent.com/d/19XroU7FBFzhsNTqu-Q0TcMed4_vfzPKm", caption: "단수이 바닷가 🏮🌊" },
+                    { url: "https://lh3.googleusercontent.com/d/1O6IGEAvzHw4DMYkrlM92vw22J9Z4wXnA", caption: "홍마오청에서 ✨🏰" },
+                    { url: "https://lh3.googleusercontent.com/d/1BF8kEpQsSgMrBaxxZEbV-bqXI3ffJQtQ", caption: "리사가 찍어준 인생샷 ver1 💑📸" },
+                    { url: "https://lh3.googleusercontent.com/d/1GvwMHpWXIqI-tCpjhXqBwfRJ9FcMe9hQ", caption: "리사가 찍어준 인생샷 ver2 💕✨" },
+                    { url: "https://lh3.googleusercontent.com/d/1NzBK588fhu1b2V8rO5taGFJ6KYcVB5Cy", caption: "여왕바위 !! 🌙🪨" },
+                    { url: "https://lh3.googleusercontent.com/d/1fEI1ExRDxc4vsOGuMn-Bz905kD4I2yrM", caption: "여긴 어디지.. ✈️🤔" }
+                ]
+            },
+            seoul: {
+                isDual: false, // 단일 경로
+                stations: [
+                    { id: 'himeji_hikone', name: 'HIMEJI / HIKONE', x: 0.1, type: 'start' },
+                    { id: 'kansai', name: 'KANSAI', x: 0.35, type: 'airport' },
+                    { id: 'incheon', name: 'INCHEON', x: 0.65, type: 'airport' },
+                    { id: 'seoul', name: 'SEOUL', x: 0.9, type: 'end' }
+                ],
+                photos: [
+                    { url: "https://lh3.googleusercontent.com/d/1vYFFG4tHKwrD_pZyNiVCLUAqXmIx47bL", caption: "귀마개 GET 🎧❄️" },
+                    { url: "https://lh3.googleusercontent.com/d/14NFvI965lV9uOaGbo19WQ7xp9qOBzDau", caption: "눈이 내리는 청개천 ❄️🌊" },
+                    { url: "https://lh3.googleusercontent.com/d/1IwAhhE0vmdJrqUwbfQpsxCXxdwoCNgm_", caption: "ALL IS WELL !! ✨👍" },                    
+                    { url: "https://lh3.googleusercontent.com/d/1GTdzEIgjrmHR_EQh5Nf40Egf2T3Wx0f0", caption: "남산타워 사랑열쇠 🔒💖" },
+                    { url: "https://lh3.googleusercontent.com/d/1RFw3-MrsfJGPzDKxr1BdUhXEXCJeoJN-", caption: "최현석 셰프 중식당에서 👨‍🍳🥟" },                    
+                    { url: "https://lh3.googleusercontent.com/d/1YArFjhDlFoJgbJRLncOHL4d4C3dIvKQd", caption: "파브리 셰프 파스타집에서 🍝🇮🇹" },
+                    { url: "https://lh3.googleusercontent.com/d/1WXnEHIaJhfwQ9TlzzJQEVNr4cBQbmrYB", caption: "잠실 쭈꾸미~ 🐙🌶️" },
+                    { url: "https://lh3.googleusercontent.com/d/1oCnW6lhdQcD7ZFVrIegbi-z6S681pRHb", caption: "명동 교자 만두 🥟🥢" },                    
+                    { url: "https://lh3.googleusercontent.com/d/1E2NK_ICOvLkF9M5ppuMoF7Ik782lpZcF", caption: "부대찌개 🥘🔥" },
+                    { url: "https://lh3.googleusercontent.com/d/1X8GcNwXqBH790_5hcQqwy6o8peOHRp3v", caption: "홍대 갈비찜~ 🍖🍚" },
+                    { url: "https://lh3.googleusercontent.com/d/1qeDfFemBbknmTvVjFq9C6SL6EETMIc9-", caption: "디즈니 내 옆모습ㅋㅜ 🏰🐭" },
+                    { url: "https://lh3.googleusercontent.com/d/1n0Ugnt2KV04q53zW5L44stNmtv-amGgP", caption: "몬스터가 되어버린 리사 👾😲" },
+                    { url: "https://lh3.googleusercontent.com/d/1tdGVcB7hhVdY-A1x6HVQko7mL_WzOQEb", caption: "50년전 한국에 온 리사 🕰️🇰🇷" },
+                    { url: "https://lh3.googleusercontent.com/d/12IHMgkYcynDzJqL0HRFMJ5Jf-4zcitXA", caption: "오늘도 멍때리는중 ㅎㅎ 😶💭" },
+                    { url: "https://lh3.googleusercontent.com/d/1pIqY3DuEE7W8sxTmSG8Bu2A69zDr1otp", caption: "아보카도가 되어버린 리사 🥑😂" },
+                    { url: "https://lh3.googleusercontent.com/d/1rKKAUctb-d8k0NaYbCxCxWRaqqQpjleL", caption: "여름 인생네컷 📸✌️" },
+                    { url: "https://lh3.googleusercontent.com/d/16GQf5skrh0rIGYbXTcmtaCAWV30d04s0", caption: "1년 축하 커플팔찌 💑💍" },
+                    { url: "https://lh3.googleusercontent.com/d/1vuVs70qonzObYTi1Y90wIdgDhCnVyC4z", caption: "중국음식 배달 🛵🍜" },
+                    { url: "https://lh3.googleusercontent.com/d/1wdy4eURcIgKi9nJ4hU3tlc7ejEHSXszq", caption: "인스타 삼겹살 🥓📸" },
+                    { url: "https://lh3.googleusercontent.com/d/1k7fmS2hJvKlm-8ljjcZ_GxyGTTyxGPUr", caption: "향수를 만든날 🧴🌸" },
+                    { url: "https://lh3.googleusercontent.com/d/10xoG-nOM0brnGS0NTT0bX7sUVp0I03ya", caption: "오래기다린 곰탕 🍲⌛" },
+                    { url: "https://lh3.googleusercontent.com/d/1hf1XDDbx4fmZnB7ysa0OTOKmKZavMgpB", caption: "서울식물원 나들이~ 🌿🌷" },                    
+                    { url: "https://lh3.googleusercontent.com/d/1PEb6iIR_iD0IVPwpTHMn-ed6wzAXgac1", caption: "찜질방 !! 🥚🧖‍♀️" },
+                    { url: "https://lh3.googleusercontent.com/d/13ulg69HESIZ1ryO-umFVHVY3OCG2IMB4", caption: "리사 2번째 생일 축하 🎂🎉" },                    
+                    { url: "https://lh3.googleusercontent.com/d/1H231pAk_6UK9JDUgBo8g8mL3oEVp28uw", caption: "생일이니까 미역국 도전~ 🍲🥣" },
+                    { url: "https://lh3.googleusercontent.com/d/1xSBxBB6cIMlDh4ys6XXRgayrIrCvtwv8", caption: "내가 찍어준 리사 인생샷 👸✨" },
+                    { url: "https://lh3.googleusercontent.com/d/1TQHfip6yvc330GAH2YuajwPGuL8rKq5T", caption: "남산타워에서 ~ 🗼🌙" }
+                ]
+            },
+            singapore: {
+                isDual: true,
+                paths: [
+                    {
+                        yOffset: -60,
+                        stations: [
+                            { id: 'seoul', name: 'SEOUL', x: 0.15, type: 'start' },
+                            { id: 'incheon', name: 'INCHEON', x: 0.45, type: 'airport' },
+                            { id: 'singapore1', name: 'SINGAPORE', x: 0.85, type: 'end' }
+                        ]
+                    },
+                    {
+                        yOffset: 60,
+                        stations: [
+                            { id: 'himeji', name: 'HIMEJI', x: 0.15, type: 'start' },
+                            { id: 'kansai', name: 'KANSAI', x: 0.45, type: 'airport' },
+                            { id: 'singapore2', name: 'SINGAPORE', x: 0.85, type: 'end' }
+                        ]
+                    }
+                ],
+                photos: [
+                    { url: "https://lh3.googleusercontent.com/d/1o1mZ6T5F6OBYHzzyFB-Nrnk_NuWAT54k", caption: "싱가포르 여행 출발 ✈️🇸🇬" },
+                    { url: "https://lh3.googleusercontent.com/d/1SsKyfxR0DZQSbWnlPQ90VEf8gXlUu6fv", caption: "알록달록 인스타 감성 🌈📸" },
+                    { url: "https://lh3.googleusercontent.com/d/1Oe-tg306E2eRmWuToWcVQ2Q8UTfU9uU2", caption: "나이트 사파리 !! 🦁🌑" },
+                    { url: "https://lh3.googleusercontent.com/d/1U_bBXy9NGMH4aIwEskDGuXCkl4KfuRm8", caption: "싱가포르 골목 🏘️🚶‍♂️" },
+                    { url: "https://lh3.googleusercontent.com/d/1hCMef9_TDhJ56RZZb6C-mVoNrd7CfbOt", caption: "유니버셜 스튜디오 인증샷 🌎🎢" },
+                    { url: "https://lh3.googleusercontent.com/d/1cqtRLtwDPshWv11uN9zimmOSBsYbJtC8", caption: "미니언즈와 함께 🍌💛" },
+                    { url: "https://lh3.googleusercontent.com/d/1b4fQUMfo6C33ZwrEcQP41G_VKhoaRv84", caption: "가든스 더 베이 라이트업 🌳💡" },
+                    { url: "https://lh3.googleusercontent.com/d/1iKNf6cwuCiJje4DDMqoOjzmW7zlJgx0q", caption: "동굴 같은 곳 🌿🌫️" },
+                    { url: "https://lh3.googleusercontent.com/d/1EEVyNSJmi9GjxUU3mmP7Nv_d6et-GVFw", caption: "이런 호텔은 처음이야... 🏨😲" },                   
+                    { url: "https://lh3.googleusercontent.com/d/1LomBNi0_jztMxwcPOkY50J2EBUbhQn4t", caption: "호텔 수영장에서 ~ 🏊‍♀️🏙️" },
+                    { url: "https://lh3.googleusercontent.com/d/1xTOwtoBdUVr3KDw25sUHiHRYmkxoDXnv", caption: "마리나 베이 샌즈 앞에서 🌃👯‍♂️" }
+                ]
+            },
+            himeji_trip: {
+                isDual: false,
+                stations: [
+                    { id: 'seoul', name: 'ソウル', x: 0.1, type: 'start' },
+                    { id: 'incheon', name: '仁川', x: 0.3, type: 'airport' },
+                    { id: 'kansai', name: '関西', x: 0.55, type: 'airport' },
+                    { id: 'kobe', name: '神戸', x: 0.75, type: 'stop' },
+                    { id: 'himeji', name: '姫路', x: 0.9, type: 'end' }
+                ],
+                photos: [
+                    { url: "https://lh3.googleusercontent.com/d/1MQciKEkp7Y_itz49zLPGkBjRSIzrOnw-", caption: "姫路城〜！ 🚅🏯" },
+                    { url: "https://lh3.googleusercontent.com/d/18MQg-Wb4dDdH8AFDJzSf1qYIujbY4C80", caption: "姫路城夫婦 🏰✨" },
+                    { url: "https://lh3.googleusercontent.com/d/1bYx6qZL8_YYC8Nqyrif9v2oRV77KRMYA", caption: "スヌーピーのカップルTシャツ 👀👣" },
+                    { url: "https://lh3.googleusercontent.com/d/1RgAcLuEqC9XfEBaouVp8ZN45eCd7Q0CY", caption: "初めて送ったお菓子ボックス 💑🌸" },
+                    { url: "https://lh3.googleusercontent.com/d/1k4z9YDyL0TNV5jnu6kj9ifDq0xttov1l", caption: "布引公園 🌳🌿" },
+                    { url: "https://lh3.googleusercontent.com/d/1xb1_kwfZkA1xpFybL_X6VGiIzLC3-rqY", caption: "神戸の他の公園 🥰✨" },
+                    { url: "https://lh3.googleusercontent.com/d/1ev2eunaxw8GvIHfyMq-t5XSkZ0NCKGHG", caption: "ブロッコリー女子リサ 🍡😋" },
+                    { url: "https://lh3.googleusercontent.com/d/1L7Nf3IbdLo3T8cjm0fi3lFl7L6BST2tL", caption: "日本で初めての登山 📸❤️" },
+                    { url: "https://lh3.googleusercontent.com/d/1lwWmUnirYRooJdm_sLvHukoy0VZSNWvr", caption: "この時は美味しく食べたのに…w 💕👕" }
 
-        // --- Data ---
-        const STATIONS = [
-            { id: 'seoul', name: 'SEOUL', x: 0.15, type: 'start' },
-            { id: 'incheon', name: 'INCHEON/KIMPO', x: 0.40, type: 'airport' },
-            { id: 'nagoya', name: 'NAGOYA (CHUBU)', x: 0.65, type: 'airport' },
-            { id: 'hikone', name: 'HIKONE', x: 0.85, type: 'end' }
-        ];
-
-        // =================================================================
-        // [수정 가이드] 구글 드라이브 공유 링크 설정 방법
-        // 1. 구글 드라이브 파일 우클릭 -> 공유 -> '링크가 있는 모든 사용자'로 변경
-        // 2. 링크 복사 후, '/d/' 와 '/view' 사이의 ID값만 복사하여 아래 주소 뒤에 붙여넣으세요.
-        //    예: https://lh3.googleusercontent.com/d/{파일ID}
-        // =================================================================
-        const MEMORY_PHOTOS = [
-            { 
-                // 1. 첫 커플 티셔츠
-                url: "https://lh3.googleusercontent.com/d/1uORbWJrx82OR4NUWn0TRlMbJHQ7Wsz9N", 
-                caption: "첫 커플 티셔츠 👕💕" 
-            },
-            { 
-                // 2. 퇴근 후 집가는길
-                url: "https://lh3.googleusercontent.com/d/172uiCTbdguvZd5zSoDBMbS9blvYbAKib", 
-                caption: "퇴근 후 집가는길 🚇🌙" 
-            },
-            { 
-                // 3. 교토 야타리 가라아게
-                url: "https://lh3.googleusercontent.com/d/1hCz-Hnuo20oke2MD5VZZZ9A0xFRGhsN3", 
-                caption: "교토 야타리 가라아게 🍗🍺" 
-            },
-            { 
-                // 4. 한번에 뽑기 성공
-                url: "https://lh3.googleusercontent.com/d/1v26jTqLlK-UjwPnyLIPAMzZwpsqqBqHn", 
-                caption: "한번에 뽑기 성공 🧸🕹️" 
-            },
-            { 
-                // 5. Viva City 에서 볼링
-                url: "https://lh3.googleusercontent.com/d/1rq4GM2U_XO-q4q8FxODbAFiDkvgdXLAo", 
-                caption: "Viva City 에서 볼링 🎳🔥" 
-            },
-            { 
-                // 6. 에어팟 선물
-                url: "https://lh3.googleusercontent.com/d/1s4PlIDz7l_pCTwIVF9WUvTE1Rc6gvYqv", 
-                caption: "에어팟 선물 🎧🎁" 
-            },
-            { 
-                // 7. 도후쿠지 여행
-                url: "https://lh3.googleusercontent.com/d/1lfT9rjTZYbb6I2MUBCK4BSUZRvnhWtBE", 
-                caption: "도후쿠지 여행 🍁⛩️" 
-            },
-            { 
-                // 8. 모모타로
-                url: "https://lh3.googleusercontent.com/d/1D9PdA32hPcikztlqzu-fT1NhziIQvuqj", 
-                caption: "모모타로 !! 🍑✨" 
-            },
-            { 
-                //9 추가된 사진 (1i8G...)
-                url: "https://lh3.googleusercontent.com/d/1i8GkJ5qdqTJml-A26guPB2NjZR1wYToy", 
-                caption: "히코네 안녕 👋🏯" 
+                ]
             }
-        ];
+        };
 
+        // State
+        let currentJourneyKey = 'hikone'; 
+        let STATIONS = JOURNEYS.hikone.stations;
+        let MEMORY_PHOTOS = JOURNEYS.hikone.photos;
+        
         let width, height;
         let animationFrame;
+        let snowFrameId; 
         let progress = 0;
         let currentStage = 0; 
         let slideshowTimer;
         let currentPhotoIdx = 0;
+
+        // Snow variables
+        let snowflakes = [];
+        let snowAngle = 0;
 
         function resize() {
             width = window.innerWidth;
@@ -279,9 +486,70 @@
             ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
             canvas.style.width = width + 'px';
             canvas.style.height = height + 'px';
-            draw();
+            
+            // Re-draw based on state
+            if (currentStage === 0 || currentStage > 4) { // Modified for generic end check
+                initSnow();
+            } else {
+                drawTimeline();
+            }
         }
         window.addEventListener('resize', resize);
+
+        // --- Snow Functions ---
+        function initSnow() {
+            snowflakes = [];
+            const count = 150; 
+            for(let i=0; i<count; i++) {
+                snowflakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 3 + 1, // radius
+                    d: Math.random() * count 
+                });
+            }
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = "rgba(255, 255, 255, 0.9)"; // 흰색 눈
+            ctx.beginPath();
+            for(let i = 0; i < snowflakes.length; i++) {
+                let p = snowflakes[i];
+                ctx.moveTo(p.x, p.y);
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2, true);
+            }
+            ctx.fill();
+            updateSnow();
+            snowFrameId = requestAnimationFrame(drawSnow);
+        }
+
+        function updateSnow() {
+            snowAngle += 0.01;
+            for(let i = 0; i < snowflakes.length; i++) {
+                let p = snowflakes[i];
+                p.y += Math.cos(snowAngle + p.d) + 1 + p.r / 2;
+                p.x += Math.sin(snowAngle) * 2;
+
+                if(p.x > width + 5 || p.x < -5 || p.y > height) {
+                    if(i % 3 > 0) { 
+                        snowflakes[i] = {x: Math.random() * width, y: -10, r: p.r, d: p.d};
+                    } else {
+                        if(Math.sin(snowAngle) > 0) {
+                            snowflakes[i] = {x: -5, y: Math.random() * height, r: p.r, d: p.d};
+                        } else {
+                            snowflakes[i] = {x: width + 5, y: Math.random() * height, r: p.r, d: p.d};
+                        }
+                    }
+                }
+            }
+        }
+
+        function startSnowLoop() {
+            cancelAnimationFrame(snowFrameId);
+            initSnow();
+            drawSnow();
+        }
 
         // --- Drawing Helpers ---
         function drawLine(startX, endX, y, color, width, dash = []) {
@@ -298,17 +566,25 @@
         function drawStation(x, y, label, isActive, isPassed) {
             ctx.beginPath();
             ctx.arc(x, y, isActive ? 12 : 6, 0, Math.PI * 2);
-            ctx.fillStyle = isActive ? '#38bdf8' : (isPassed ? '#94a3b8' : '#1e293b');
+            
+            let activeColor = '#0ea5e9'; // Default Hikone
+            if (currentJourneyKey === 'taiwan') activeColor = '#f59e0b';
+            if (currentJourneyKey === 'seoul') activeColor = '#8b5cf6';
+            if (currentJourneyKey === 'singapore') activeColor = '#10b981';
+            if (currentJourneyKey === 'himeji_trip') activeColor = '#e11d48';
+
+            
+            ctx.fillStyle = isActive ? activeColor : (isPassed ? '#cbd5e1' : '#94a3b8'); 
             ctx.fill();
             
             if (isActive) {
-                ctx.shadowBlur = 20; ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 15; ctx.shadowColor = activeColor;
                 ctx.strokeStyle = 'white'; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
             } else if (!isPassed) {
-                ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.stroke(); 
             }
 
-            ctx.fillStyle = isActive ? 'white' : (isPassed ? '#94a3b8' : '#475569');
+            ctx.fillStyle = isActive ? '#0f172a' : (isPassed ? '#94a3b8' : '#475569'); 
             ctx.font = isActive ? 'bold 16px Inter' : '14px Inter';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
@@ -318,168 +594,362 @@
         function drawVehicle(x, y, type) {
             ctx.save();
             ctx.translate(x, y);
-            ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(255,255,255,0.3)';
+            ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(0,0,0,0.1)';
 
-            if (type === 'subway') {
-                ctx.fillStyle = '#f1f5f9';
-                ctx.beginPath(); ctx.roundRect(-20, -12, 40, 18, 4); ctx.fill();
-                ctx.fillStyle = '#0f172a';
-                ctx.beginPath(); ctx.roundRect(-16, -10, 32, 8, 2); ctx.fill();
-                ctx.fillStyle = '#3b82f6'; ctx.fillRect(-20, 2, 40, 2);
-                ctx.fillStyle = '#334155';
-                ctx.beginPath(); ctx.arc(-12, 6, 3, 0, Math.PI*2); ctx.fill();
-                ctx.beginPath(); ctx.arc(12, 6, 3, 0, Math.PI*2); ctx.fill();
-            } else if (type === 'plane') {
-                ctx.fillStyle = '#f8fafc';
-                ctx.beginPath(); ctx.ellipse(0, 0, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-22, -12); ctx.lineTo(-26, -12); ctx.lineTo(-20, 0); ctx.fill();
-                ctx.fillStyle = '#e2e8f0';
-                ctx.beginPath(); ctx.moveTo(4, 2); ctx.lineTo(-6, 14); ctx.lineTo(-12, 14); ctx.lineTo(-4, 2); ctx.fill();
-                ctx.fillStyle = '#0f172a';
-                for(let i=0; i<4; i++) { ctx.beginPath(); ctx.arc(8 - (i*6), -1, 1, 0, Math.PI*2); ctx.fill(); }
-            } else if (type === 'train') {
-                ctx.fillStyle = '#f1f5f9';
+            if (type === 'subway' || type === 'train') { 
+                ctx.fillStyle = '#ffffff';
                 ctx.beginPath(); ctx.moveTo(-22, -12); ctx.lineTo(18, -12); ctx.quadraticCurveTo(24, -6, 24, 6); ctx.lineTo(-22, 6); ctx.lineTo(-22, -12); ctx.fill();
-                ctx.fillStyle = '#1e293b';
+                ctx.fillStyle = '#334155'; 
                 ctx.beginPath(); ctx.moveTo(18, -10); ctx.lineTo(22, -5); ctx.lineTo(18, 0); ctx.lineTo(14, 0); ctx.lineTo(14, -10); ctx.fill();
-                ctx.fillStyle = '#334155';
+                ctx.fillStyle = '#64748b'; 
                 for(let i=0; i<3; i++) { ctx.fillRect(-18 + (i*10), -8, 6, 6); }
-                ctx.fillStyle = '#22c55e'; ctx.fillRect(-22, 2, 44, 2);
-                ctx.fillStyle = '#334155';
+                ctx.fillStyle = currentJourneyKey === 'seoul' ? '#8b5cf6' : '#22c55e';
+                if (currentJourneyKey === 'singapore') ctx.fillStyle = '#10b981'; 
+                if (currentJourneyKey === 'himeji_trip') ctx.fillStyle = '#e11d48';
+
+                ctx.fillRect(-22, 2, 44, 2);
+                ctx.fillStyle = '#64748b'; 
                 ctx.beginPath(); ctx.arc(-14, 6, 3.5, 0, Math.PI*2); ctx.fill();
                 ctx.beginPath(); ctx.arc(10, 6, 3.5, 0, Math.PI*2); ctx.fill();
+            } else if (type === 'plane') {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.ellipse(0, 0, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-22, -12); ctx.lineTo(-26, -12); ctx.lineTo(-20, 0); ctx.fill();
+                ctx.fillStyle = '#e2e8f0'; 
+                ctx.beginPath(); ctx.moveTo(4, 2); ctx.lineTo(-6, 14); ctx.lineTo(-12, 14); ctx.lineTo(-4, 2); ctx.fill();
+                ctx.fillStyle = '#334155'; 
+                for(let i=0; i<4; i++) { ctx.beginPath(); ctx.arc(8 - (i*6), -1, 1, 0, Math.PI*2); ctx.fill(); }
+            } else if (type === 'boat') {
+                 ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.lineTo(15, 12); ctx.quadraticCurveTo(0, 15, -15, 12); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#94a3b8'; ctx.fillRect(-12, -8, 24, 8);
+                ctx.fillStyle = '#f472b6'; ctx.fillRect(-4, -14, 8, 6);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath(); ctx.arc(-6, -4, 2, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(6, -4, 2, 0, Math.PI*2); ctx.fill();
             }
             ctx.restore();
         }
 
-        // --- Main Draw Loop ---
-        function draw() {
-            ctx.clearRect(0, 0, width, height);
-            const centerY = height / 2;
-            const startX = width * STATIONS[0].x;
-            const endX = width * STATIONS[STATIONS.length-1].x;
-
-            // Background Line
-            drawLine(startX, endX, centerY, '#334155', 4);
-
-            // Progress & Vehicle
-            if (currentStage > 0) {
-                const prevStation = STATIONS[currentStage - 1];
-                const nextStation = STATIONS[currentStage] || STATIONS[STATIONS.length-1];
-                
-                const segStart = width * prevStation.x;
-                const segEnd = width * nextStation.x;
-                
-                if (currentStage > 1) drawLine(startX, width * STATIONS[currentStage-1].x, centerY, '#38bdf8', 4);
-                
-                const currentHeadX = segStart + (segEnd - segStart) * progress;
-                drawLine(width * STATIONS[currentStage-1].x, currentHeadX, centerY, '#38bdf8', 4);
-                
-                let vehicleType = 'subway';
-                if (currentStage === 2) vehicleType = 'plane';
-                if (currentStage === 3) vehicleType = 'train';
-                
-                let vehicleY = centerY - 25; 
-                if (vehicleType === 'plane') vehicleY -= Math.sin(progress * Math.PI) * 50;
-                else vehicleY = centerY - 22;
-                
-                drawVehicle(currentHeadX, vehicleY, vehicleType);
-            } else if (currentStage > 3) {
-                drawLine(startX, endX, centerY, '#38bdf8', 4);
+        // --- Main Timeline Draw ---
+        function drawTimeline() {
+            // Updated condition to support 4 moving stages (up to 5 stations)
+            // But we need to be careful. The loop stops when currentStage exceeds max.
+            // Let's rely on specific journey checks or simpler logic.
+            
+            // Himeji Trip has 5 stations, so it moves 0->1, 1->2, 2->3, 3->4. (4 stages)
+            // currentStage will go up to 5 when done.
+            if (currentJourneyKey === 'himeji_trip') {
+                if (currentStage > 4) return;
+            } else {
+                if (currentStage > 3) return;
             }
 
-            // Stations
-            STATIONS.forEach((st, idx) => {
-                const isActive = (currentStage - 1) === idx || (currentStage > 3 && idx === 3);
-                const isPassed = (currentStage - 1) > idx;
-                drawStation(width * st.x, centerY, st.name, isActive, isPassed);
-            });
+            ctx.clearRect(0, 0, width, height);
+            const centerY = height / 2;
+            
+            let activeColor = '#0ea5e9';
+            if (currentJourneyKey === 'taiwan') activeColor = '#f59e0b';
+            if (currentJourneyKey === 'seoul') activeColor = '#8b5cf6';
+            if (currentJourneyKey === 'singapore') activeColor = '#10b981';
+            if (currentJourneyKey === 'himeji_trip') activeColor = '#e11d48';
+
+
+            // --- SINGLE PATH MODE ---
+            if (!JOURNEYS[currentJourneyKey].isDual) {
+                const stations = STATIONS; 
+                const startX = width * stations[0].x;
+                const endX = width * stations[stations.length-1].x;
+
+                drawLine(startX, endX, centerY, '#cbd5e1', 4);
+
+                if (currentStage > 0) {
+                    const prevStation = stations[currentStage - 1];
+                    // Safety check for nextStation
+                    const nextStation = stations[currentStage] || stations[stations.length-1];
+                    
+                    const segStart = width * prevStation.x;
+                    const segEnd = width * nextStation.x;
+                    
+                    if (currentStage > 1) drawLine(startX, width * stations[currentStage-1].x, centerY, activeColor, 4);
+                    
+                    const currentHeadX = segStart + (segEnd - segStart) * progress;
+                    drawLine(width * stations[currentStage-1].x, currentHeadX, centerY, activeColor, 4);
+                    
+                    let vehicleType = 'subway'; 
+                    // Vehicle Logic
+                    if (currentJourneyKey === 'seoul') {
+                        if (currentStage === 1) vehicleType = 'train';
+                        else if (currentStage === 2) vehicleType = 'plane';
+                        else vehicleType = 'subway';
+                    } else if (currentJourneyKey === 'himeji_trip') {
+                        // 1: subway, 2: plane, 3: boat, 4: train
+                        if (currentStage === 1) vehicleType = 'subway';
+                        else if (currentStage === 2) vehicleType = 'plane';
+                        else if (currentStage === 3) vehicleType = 'boat';
+                        else if (currentStage === 4) vehicleType = 'train';
+                    } else {
+                        // Hikone logic
+                        if (currentStage === 2) vehicleType = 'plane';
+                        if (currentStage === 3) vehicleType = 'train';
+                    }
+                    
+                    let vehicleY = centerY - 25; 
+                    if (vehicleType === 'plane') vehicleY -= Math.sin(progress * Math.PI) * 50;
+                    else if (vehicleType === 'boat') vehicleY = centerY - 15;
+                    else vehicleY = centerY - 22;
+                    
+                    drawVehicle(currentHeadX, vehicleY, vehicleType);
+                }
+
+                stations.forEach((st, idx) => {
+                    // Logic needs to adapt for variable lengths
+                    // Active is usually current destination
+                    const isActive = (currentStage - 1) === idx || (currentStage === stations.length && idx === stations.length-1);
+                    const isPassed = (currentStage - 1) > idx;
+                    drawStation(width * st.x, centerY, st.name, isActive, isPassed);
+                });
+
+            } 
+            // --- DUAL PATH MODE ---
+            else {
+                const paths = JOURNEYS[currentJourneyKey].paths;
+
+                paths.forEach((path, pathIdx) => {
+                    const yPos = centerY + path.yOffset;
+                    const stations = path.stations;
+                    const startX = width * stations[0].x;
+                    const endX = width * stations[stations.length-1].x;
+
+                    // Background line
+                    drawLine(startX, endX, yPos, '#cbd5e1', 4);
+
+                    // Active Path Logic
+                    if (currentStage > 0 && currentStage <= 2) { 
+                        const prevStation = stations[currentStage - 1];
+                        const nextStation = stations[currentStage];
+                        
+                        const segStart = width * prevStation.x;
+                        const segEnd = width * nextStation.x;
+
+                        // Fill completed segments
+                        if (currentStage > 1) {
+                            drawLine(startX, width * stations[currentStage-1].x, yPos, activeColor, 4);
+                        }
+
+                        // Fill current progress segment
+                        const currentHeadX = segStart + (segEnd - segStart) * progress;
+                        drawLine(width * stations[currentStage-1].x, currentHeadX, yPos, activeColor, 4);
+
+                        // Vehicle Logic
+                        let vehicleType = 'subway';
+                        if (currentJourneyKey === 'taiwan' || currentJourneyKey === 'singapore') {
+                             if (currentStage === 2) vehicleType = 'plane';
+                        }
+
+                        let vehicleY = yPos - 25;
+                        if (vehicleType === 'plane') vehicleY -= Math.sin(progress * Math.PI) * 40;
+                        else vehicleY = yPos - 22;
+
+                        drawVehicle(currentHeadX, vehicleY, vehicleType);
+                    } else if (currentStage > 2) {
+                        // All done
+                        drawLine(startX, endX, yPos, activeColor, 4);
+                    }
+
+                    // Draw Stations
+                    stations.forEach((st, idx) => {
+                        let isActive = false;
+                        let isPassed = false;
+                        
+                        if (currentStage === 1) { // Moving 0->1
+                            if (idx === 0) isPassed = true;
+                        } else if (currentStage === 2) { // Moving 1->2
+                             if (idx <= 1) isPassed = true;
+                        } else if (currentStage > 2) { // Done
+                             isPassed = true;
+                             if (idx === 2) isActive = true; 
+                        }
+
+                        drawStation(width * st.x, yPos, st.name, isActive, isPassed);
+                    });
+                });
+            }
         }
 
-        // --- Animation Logic ---
-        function animate() {
-            if (currentStage === 0 || currentStage > 3) return;
+        // --- Journey Animation Logic ---
+        function animateJourney() {
+            // End Check
+            let maxStage = 3;
+            if (currentJourneyKey === 'himeji_trip') maxStage = 4;
+            
+            if (currentStage === 0 || currentStage > maxStage) return;
 
-            progress += 0.005; // speed
-            draw();
+            progress += 0.005; 
+            drawTimeline();
 
             if (progress >= 1) {
                 progress = 0;
                 currentStage++;
                 updateText();
                 
-                if (currentStage <= 3) {
-                    requestAnimationFrame(animate);
+                // Dual paths end at stage 3 (logic mapping)
+                if ((currentJourneyKey === 'taiwan' || currentJourneyKey === 'singapore') && currentStage === 3) {
+                     updateText(); 
+                     drawTimeline();
+                     currentStage = 4; // Force end state
+                     setTimeout(startSlideshow, 1000);
+                     return;
+                }
+                
+                // Hikone/Seoul end at stage 4 (3 moves)
+                // Himeji ends at stage 5 (4 moves)
+                
+                let limit = 3;
+                if (currentJourneyKey === 'himeji_trip') limit = 4;
+                
+                if (currentStage <= limit) {
+                    animationFrame = requestAnimationFrame(animateJourney);
                 } else {
-                    draw();
-                    startSlideshow(); // Trigger Photos!
+                    startSlideshow(); 
                 }
             } else {
-                requestAnimationFrame(animate);
+                animationFrame = requestAnimationFrame(animateJourney);
             }
         }
 
         function updateText() {
             if (currentStage === 1) {
-                stageTitle.innerText = "Subway to Airport";
-                stageDesc.innerText = "서울에서 지하철을 타고 인천/김포 공항으로 이동합니다.";
-            } else if (currentStage === 2) {
-                stageTitle.innerText = "Flight to Nagoya";
-                stageDesc.innerText = "비행기를 타고 바다 건너 츄부 국제공항으로 향합니다.";
-            } else if (currentStage === 3) {
-                stageTitle.innerText = "Train to Hikone";
-                stageDesc.innerText = "공항에서 전철을 타고 최종 목적지 히코네로 이동합니다.";
-            } else if (currentStage > 3) {
-                stageTitle.innerText = "Welcome to Hikone!";
-                stageDesc.innerText = "우리의 추억들이 펼쳐집니다.";
+                if (currentJourneyKey === 'hikone') {
+                    stageTitle.innerText = "空港への地下鉄";
+                    stageDesc.innerText = "ソウルから地下鉄で仁川空港へ移動します。";
+                } else if (currentJourneyKey === 'taiwan' || currentJourneyKey === 'singapore') {
+                    stageTitle.innerText = "Heading to Airports";
+                    let gradient = currentJourneyKey === 'singapore' 
+                        ? 'linear-gradient(to right, #10b981, #059669)' 
+                        : 'linear-gradient(to right, #f59e0b, #d97706)';
+                    
+                    stageTitle.style.background = gradient;
+                    stageTitle.style.webkitBackgroundClip = 'text';
+                    stageTitle.style.webkitTextFillColor = 'transparent';
+                    stageDesc.innerText = currentJourneyKey === 'singapore' 
+                        ? "서울(인천)과 히메지(간사이)에서 싱가포르로 출발합니다! ✈️"
+                        : "각자의 위치(서울, 히코네)에서 공항으로 출발합니다!";
+                } else if (currentJourneyKey === 'seoul') {
+                    stageTitle.innerText = "Train to Kansai";
+                    stageTitle.style.background = 'linear-gradient(to right, #8b5cf6, #7c3aed)';
+                    stageTitle.style.webkitBackgroundClip = 'text';
+                    stageTitle.style.webkitTextFillColor = 'transparent';
+                    stageDesc.innerText = "히메지와 히코네에서 전철을 타고 간사이 공항으로 이동합니다 🚃";
+                } else if (currentJourneyKey === 'himeji_trip') {
+                    stageTitle.innerText = "空港への地下鉄";
+                    stageTitle.style.background = 'linear-gradient(to right, #e11d48, #be123c)';
+                    stageTitle.style.webkitBackgroundClip = 'text';
+                    stageTitle.style.webkitTextFillColor = 'transparent';
+                    stageDesc.innerText = "ソウルから地下鉄で仁川空港へ行きます 🚇";
+                }
+                return;
+            }
+
+            if (currentJourneyKey === 'hikone') {
+                if (currentStage === 2) {
+                    stageTitle.innerText = "名古屋へのフライト";
+                    stageDesc.innerText = "飛行機で中部国際空港へ向かいます。";
+                } else if (currentStage === 3) {
+                    stageTitle.innerText = "彦根への電車";
+                    stageDesc.innerText = "空港から電車で彦根へ移動します。";
+                } else if (currentStage > 3) {
+                    stageTitle.innerText = "彦根へようこそ！";
+                    stageDesc.innerText = "琵琶湖と古城の街、彦根に到着しました！";
+                }
+            } else if (currentJourneyKey === 'taiwan') {
+                if (currentStage === 2) {
+                    stageTitle.innerText = "Flying to Taiwan";
+                    stageDesc.innerText = "인천과 간사이 공항에서 비행기를 타고 대만으로 날아갑니다 ✈️";
+                } else if (currentStage >= 3) {
+                    stageTitle.innerText = "Welcome to Taiwan!";
+                    stageDesc.innerText = "맛있는 음식과 야경의 나라, 대만에서 만났습니다! 🏮";
+                }
+            } else if (currentJourneyKey === 'singapore') {
+                if (currentStage === 2) {
+                    stageTitle.innerText = "Flying to Singapore";
+                    stageDesc.innerText = "인천과 간사이 공항에서 비행기를 타고 싱가포르로 날아갑니다 ✈️🦁";
+                } else if (currentStage >= 3) {
+                    stageTitle.innerText = "Welcome to Singapore!";
+                    stageDesc.innerText = "아름다운 가든 시티, 싱가포르에 도착했습니다! 🇸🇬✨";
+                }
+            } else if (currentJourneyKey === 'seoul') {
+                if (currentStage === 2) {
+                    stageTitle.innerText = "Flight to Incheon";
+                    stageDesc.innerText = "간사이 공항에서 비행기를 타고 인천 공항으로 날아갑니다 ✈️";
+                } else if (currentStage === 3) {
+                    stageTitle.innerText = "Subway to Seoul";
+                    stageDesc.innerText = "인천 공항에서 공항철도를 타고 서울로 이동합니다 🚇";
+                } else if (currentStage > 3) {
+                    stageTitle.innerText = "Welcome to Seoul!";
+                    stageDesc.innerText = "서울 여행 시작! 즐거운 추억을 만들어봐요 🏙️🍗";
+                }
+            } else if (currentJourneyKey === 'himeji_trip') {
+                if (currentStage === 2) {
+                    stageTitle.innerText = "関西へのフライト";
+                    stageDesc.innerText = "仁川から飛行機で関西空港へ飛びます ✈️";
+                } else if (currentStage === 3) {
+                    stageTitle.innerText = "神戸へのフェリー";
+                    stageDesc.innerText = "関西空港からベイシャトル（船）で神戸へ移動します 🚢🌊";
+                } else if (currentStage === 4) {
+                    stageTitle.innerText = "姫路への電車";
+                    stageDesc.innerText = "神戸から電車で姫路城へ向かいます 🚃🏯";
+                } else if (currentStage > 4) {
+                    stageTitle.innerText = "姫路へようこそ！";
+                    stageDesc.innerText = "白鷺城と呼ばれる美しい姫路城に到着しました！ 🌸";
+                }
             }
         }
 
         // --- Photo Slideshow Logic ---
         function startSlideshow() {
-            // UI 변경
             controls.style.opacity = '0';
             setTimeout(() => controls.style.display = 'none', 500);
             
             photoOverlay.classList.add('active');
-            replayBtn.style.display = 'none'; // 처음엔 다시보기 버튼 숨김
+            startSnowLoop(); 
+            
             currentPhotoIdx = 0;
             showNextPhoto();
         }
 
         function showNextPhoto() {
+            if (!MEMORY_PHOTOS || MEMORY_PHOTOS.length === 0) {
+                 photoOverlay.classList.remove('active');
+                 setTimeout(() => { resetMenu(); }, 500);
+                 return;
+            }
+
             const photo = MEMORY_PHOTOS[currentPhotoIdx];
-            
-            // Effect: Slight rotation toggle for realism
             polaroidFrame.classList.remove('show');
             
             setTimeout(() => {
                 photoImg.src = photo.url;
-                // 이미지 로딩 실패 시 대체 이미지 표시 (권한 문제 등)
                 photoImg.onerror = function() {
-                    this.src = "https://placehold.co/600x400/333/white?text=Image+Load+Error";
-                    console.log("Image loading failed. Check Google Drive permissions.");
+                    this.src = "https://placehold.co/600x400/333/white?text=No+Image+Available";
                 };
                 
                 photoCaption.innerText = photo.caption;
                 
-                // Random rotation between -3 and 3
                 const rot = Math.random() * 6 - 3; 
                 polaroidFrame.style.transform = `rotate(${rot}deg) scale(1)`;
                 polaroidFrame.classList.add('show');
                 
                 currentPhotoIdx++;
                 
-                // 다음 사진이 있으면 예약, 없으면 종료 처리
                 if (currentPhotoIdx < MEMORY_PHOTOS.length) {
                     slideshowTimer = setTimeout(showNextPhoto, 3000);
                 } else {
-                    // 마지막 사진 후 다시보기 버튼 표시
                     setTimeout(() => {
-                        replayBtn.style.display = 'block';
-                    }, 1000);
+                        resetMenu();
+                    }, 3000);
                 }
-            }, 500); // Wait for fade out
+            }, 500); 
         }
 
         function stopSlideshow() {
@@ -489,27 +959,81 @@
             setTimeout(() => controls.style.opacity = '1', 100);
         }
 
-        // --- Buttons ---
-        document.getElementById('startBtn').addEventListener('click', () => {
-            if (currentStage === 0 || currentStage > 3) {
-                currentStage = 1; progress = 0; updateText(); animate();
+        function startJourney(key) {
+            cancelAnimationFrame(snowFrameId);
+            ctx.clearRect(0, 0, width, height); 
+            
+            mainImageContainer.style.opacity = '0';
+
+            currentJourneyKey = key;
+            if (key === 'hikone') {
+                STATIONS = JOURNEYS.hikone.stations;
+                MEMORY_PHOTOS = JOURNEYS.hikone.photos;
+            } else if (key === 'taiwan') {
+                STATIONS = []; 
+                MEMORY_PHOTOS = JOURNEYS.taiwan.photos;
+            } else if (key === 'singapore') {
+                STATIONS = [];
+                MEMORY_PHOTOS = JOURNEYS.singapore.photos;
+            } else if (key === 'himeji_trip') {
+                STATIONS = JOURNEYS.himeji_trip.stations;
+                MEMORY_PHOTOS = JOURNEYS.himeji_trip.photos;
+            } else {
+                STATIONS = JOURNEYS.seoul.stations;
+                MEMORY_PHOTOS = JOURNEYS.seoul.photos;
             }
-        });
+            
+            buttonGroup.style.display = 'none';
+            resetBtn.style.display = 'block';
+            
+            currentStage = 1; 
+            progress = 0; 
+            updateText(); 
+            drawTimeline(); 
+            setTimeout(animateJourney, 500); 
+        }
 
-        document.getElementById('resetBtn').addEventListener('click', () => {
+        function resetMenu() {
             stopSlideshow();
-            currentStage = 0; progress = 0;
-            stageTitle.innerText = "Ready to Depart";
-            stageDesc.innerText = "서울에서 히코네까지, 우리만의 특별한 여정";
-            draw();
-        });
+            cancelAnimationFrame(animationFrame); 
 
-        replayBtn.addEventListener('click', () => {
-            stopSlideshow();
-            currentStage = 1; progress = 0; updateText(); animate();
-        });
+            currentStage = 0; 
+            progress = 0;
+            
+            stageTitle.innerText = "リサ & ヨンソク ラブストーリー";
+            stageTitle.style.background = 'none';
+            stageTitle.style.webkitTextFillColor = 'initial';
+            stageTitle.style.color = '#000000';
 
-        resize();
+            stageDesc.innerText = "";
+            
+            mainImageContainer.style.opacity = '1';
+            
+            buttonGroup.style.display = 'flex';
+            resetBtn.style.display = 'none';
+            
+            startSnowLoop();
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('startHikoneBtn').addEventListener('click', () => startJourney('hikone'));
+        document.getElementById('startTaiwanBtn').addEventListener('click', () => startJourney('taiwan'));
+        document.getElementById('startSeoulBtn').addEventListener('click', () => startJourney('seoul'));
+        document.getElementById('startSingaporeBtn').addEventListener('click', () => startJourney('singapore'));
+        document.getElementById('startHimejiBtn').addEventListener('click', () => startJourney('himeji_trip'));
+        
+        resetBtn.addEventListener('click', resetMenu);
+        
+        // Initial setup
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * window.devicePixelRatio;
+        canvas.height = height * window.devicePixelRatio;
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+
+        resetMenu(); 
     </script>
 </body>
 </html>
