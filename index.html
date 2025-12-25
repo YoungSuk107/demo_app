@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1D Linear Journey & Photo Gallery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+KR:wght@400;500;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Indie+Flower&display=swap'); /* 손글씨 폰트 추가 */
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #0f172a;
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(to right, #0f172a, #1e293b);
+            position: relative;
+        }
+
+        /* --- UI Elements --- */
+        .info-panel {
+            position: absolute;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 20;
+            width: 80%;
+            max-width: 600px;
+            transition: all 0.5s ease;
+        }
+
+        .stage-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+            text-shadow: 0 10px 30px rgba(56, 189, 248, 0.2);
+        }
+
+        .stage-desc {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            font-weight: 400;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 1rem;
+            z-index: 20;
+            transition: opacity 0.5s;
+        }
+
+        .btn {
+            padding: 12px 32px;
+            border-radius: 99px;
+            font-weight: 600;
+            transition: all 0.2s;
+            cursor: pointer;
+            border: none;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: #38bdf8;
+            color: #0f172a;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+        }
+        .btn-primary:hover { transform: scale(1.05); background: #7dd3fc; }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.2); }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+
+        /* --- Photo Gallery Overlay --- */
+        #photoOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+        }
+
+        #photoOverlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .polaroid {
+            background: white;
+            padding: 15px 15px 50px 15px; /* 하단 여백 늘림 */
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            transform: rotate(-2deg) scale(0.9);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 90%;
+            width: 500px; /* 고정 너비 */
+        }
+        
+        .polaroid.show {
+            transform: rotate(0deg) scale(1);
+        }
+
+        .polaroid img {
+            width: 100%;
+            height: auto;
+            max-height: 50vh;
+            object-fit: cover;
+            display: block;
+            border: 1px solid #eee;
+            background-color: #f0f0f0;
+        }
+
+        .polaroid-caption {
+            font-family: 'Indie Flower', cursive, sans-serif;
+            color: #333;
+            font-size: 1.5rem;
+            text-align: center;
+            margin-top: 20px;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Journey Info -->
+    <div class="info-panel" id="infoPanel">
+        <div class="stage-title" id="stageTitle">Ready to Depart</div>
+        <div class="stage-desc" id="stageDesc">서울에서 히코네까지, 우리만의 특별한 여정</div>
+    </div>
+
+    <!-- 1D Canvas -->
+    <div id="canvas-container">
+        <canvas id="timelineCanvas"></canvas>
+        
+        <!-- Photo Gallery (Hidden initially) -->
+        <div id="photoOverlay">
+            <div class="polaroid" id="polaroidFrame">
+                <img id="photoImg" src="" alt="Memory">
+                <div class="polaroid-caption" id="photoCaption">Hikone Memories</div>
+            </div>
+            <button id="replayBtn" class="mt-8 px-6 py-2 rounded-full border border-white/30 text-white hover:bg-white/10 transition">
+                Replay Journey
+            </button>
+        </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="controls" id="controls">
+        <button id="startBtn" class="btn btn-primary">Start Journey</button>
+        <button id="resetBtn" class="btn btn-secondary">Reset</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('timelineCanvas');
+        const ctx = canvas.getContext('2d');
+        const stageTitle = document.getElementById('stageTitle');
+        const stageDesc = document.getElementById('stageDesc');
+        const controls = document.getElementById('controls');
+        
+        // Gallery Elements
+        const photoOverlay = document.getElementById('photoOverlay');
+        const polaroidFrame = document.getElementById('polaroidFrame');
+        const photoImg = document.getElementById('photoImg');
+        const photoCaption = document.getElementById('photoCaption');
+        const replayBtn = document.getElementById('replayBtn');
+
+        // --- Data ---
+        const STATIONS = [
+            { id: 'seoul', name: 'SEOUL', x: 0.15, type: 'start' },
+            { id: 'incheon', name: 'INCHEON/KIMPO', x: 0.40, type: 'airport' },
+            { id: 'nagoya', name: 'NAGOYA (CHUBU)', x: 0.65, type: 'airport' },
+            { id: 'hikone', name: 'HIKONE', x: 0.85, type: 'end' }
+        ];
+
+        // =================================================================
+        // [수정 가이드] 구글 드라이브 공유 링크 설정 방법
+        // 1. 구글 드라이브 파일 우클릭 -> 공유 -> '링크가 있는 모든 사용자'로 변경
+        // 2. 링크 복사 후, '/d/' 와 '/view' 사이의 ID값만 복사하여 아래 주소 뒤에 붙여넣으세요.
+        //    예: https://lh3.googleusercontent.com/d/{파일ID}
+        // =================================================================
+        const MEMORY_PHOTOS = [
+            { 
+                // 1. 첫 커플 티셔츠
+                url: "https://lh3.googleusercontent.com/d/1uORbWJrx82OR4NUWn0TRlMbJHQ7Wsz9N", 
+                caption: "첫 커플 티셔츠 👕💕" 
+            },
+            { 
+                // 2. 퇴근 후 집가는길
+                url: "https://lh3.googleusercontent.com/d/172uiCTbdguvZd5zSoDBMbS9blvYbAKib", 
+                caption: "퇴근 후 집가는길 🚇🌙" 
+            },
+            { 
+                // 3. 교토 야타리 가라아게
+                url: "https://lh3.googleusercontent.com/d/1hCz-Hnuo20oke2MD5VZZZ9A0xFRGhsN3", 
+                caption: "교토 야타리 가라아게 🍗🍺" 
+            },
+            { 
+                // 4. 한번에 뽑기 성공
+                url: "https://lh3.googleusercontent.com/d/1v26jTqLlK-UjwPnyLIPAMzZwpsqqBqHn", 
+                caption: "한번에 뽑기 성공 🧸🕹️" 
+            },
+            { 
+                // 5. Viva City 에서 볼링
+                url: "https://lh3.googleusercontent.com/d/1rq4GM2U_XO-q4q8FxODbAFiDkvgdXLAo", 
+                caption: "Viva City 에서 볼링 🎳🔥" 
+            },
+            { 
+                // 6. 에어팟 선물
+                url: "https://lh3.googleusercontent.com/d/1s4PlIDz7l_pCTwIVF9WUvTE1Rc6gvYqv", 
+                caption: "에어팟 선물 🎧🎁" 
+            },
+            { 
+                // 7. 도후쿠지 여행
+                url: "https://lh3.googleusercontent.com/d/1lfT9rjTZYbb6I2MUBCK4BSUZRvnhWtBE", 
+                caption: "도후쿠지 여행 🍁⛩️" 
+            },
+            { 
+                // 8. 모모타로
+                url: "https://lh3.googleusercontent.com/d/1D9PdA32hPcikztlqzu-fT1NhziIQvuqj", 
+                caption: "모모타로 !! 🍑✨" 
+            },
+            { 
+                //9 추가된 사진 (1i8G...)
+                url: "https://lh3.googleusercontent.com/d/1i8GkJ5qdqTJml-A26guPB2NjZR1wYToy", 
+                caption: "히코네 안녕 👋🏯" 
+            }
+        ];
+
+        let width, height;
+        let animationFrame;
+        let progress = 0;
+        let currentStage = 0; 
+        let slideshowTimer;
+        let currentPhotoIdx = 0;
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * window.devicePixelRatio;
+            canvas.height = height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            draw();
+        }
+        window.addEventListener('resize', resize);
+
+        // --- Drawing Helpers ---
+        function drawLine(startX, endX, y, color, width, dash = []) {
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.setLineDash(dash);
+            ctx.moveTo(startX, y);
+            ctx.lineTo(endX, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function drawStation(x, y, label, isActive, isPassed) {
+            ctx.beginPath();
+            ctx.arc(x, y, isActive ? 12 : 6, 0, Math.PI * 2);
+            ctx.fillStyle = isActive ? '#38bdf8' : (isPassed ? '#94a3b8' : '#1e293b');
+            ctx.fill();
+            
+            if (isActive) {
+                ctx.shadowBlur = 20; ctx.shadowColor = '#38bdf8';
+                ctx.strokeStyle = 'white'; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
+            } else if (!isPassed) {
+                ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.stroke();
+            }
+
+            ctx.fillStyle = isActive ? 'white' : (isPassed ? '#94a3b8' : '#475569');
+            ctx.font = isActive ? 'bold 16px Inter' : '14px Inter';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(label, x, y + 25);
+        }
+
+        function drawVehicle(x, y, type) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(255,255,255,0.3)';
+
+            if (type === 'subway') {
+                ctx.fillStyle = '#f1f5f9';
+                ctx.beginPath(); ctx.roundRect(-20, -12, 40, 18, 4); ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath(); ctx.roundRect(-16, -10, 32, 8, 2); ctx.fill();
+                ctx.fillStyle = '#3b82f6'; ctx.fillRect(-20, 2, 40, 2);
+                ctx.fillStyle = '#334155';
+                ctx.beginPath(); ctx.arc(-12, 6, 3, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(12, 6, 3, 0, Math.PI*2); ctx.fill();
+            } else if (type === 'plane') {
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath(); ctx.ellipse(0, 0, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(-14, -2); ctx.lineTo(-22, -12); ctx.lineTo(-26, -12); ctx.lineTo(-20, 0); ctx.fill();
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath(); ctx.moveTo(4, 2); ctx.lineTo(-6, 14); ctx.lineTo(-12, 14); ctx.lineTo(-4, 2); ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                for(let i=0; i<4; i++) { ctx.beginPath(); ctx.arc(8 - (i*6), -1, 1, 0, Math.PI*2); ctx.fill(); }
+            } else if (type === 'train') {
+                ctx.fillStyle = '#f1f5f9';
+                ctx.beginPath(); ctx.moveTo(-22, -12); ctx.lineTo(18, -12); ctx.quadraticCurveTo(24, -6, 24, 6); ctx.lineTo(-22, 6); ctx.lineTo(-22, -12); ctx.fill();
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath(); ctx.moveTo(18, -10); ctx.lineTo(22, -5); ctx.lineTo(18, 0); ctx.lineTo(14, 0); ctx.lineTo(14, -10); ctx.fill();
+                ctx.fillStyle = '#334155';
+                for(let i=0; i<3; i++) { ctx.fillRect(-18 + (i*10), -8, 6, 6); }
+                ctx.fillStyle = '#22c55e'; ctx.fillRect(-22, 2, 44, 2);
+                ctx.fillStyle = '#334155';
+                ctx.beginPath(); ctx.arc(-14, 6, 3.5, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(10, 6, 3.5, 0, Math.PI*2); ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // --- Main Draw Loop ---
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+            const centerY = height / 2;
+            const startX = width * STATIONS[0].x;
+            const endX = width * STATIONS[STATIONS.length-1].x;
+
+            // Background Line
+            drawLine(startX, endX, centerY, '#334155', 4);
+
+            // Progress & Vehicle
+            if (currentStage > 0) {
+                const prevStation = STATIONS[currentStage - 1];
+                const nextStation = STATIONS[currentStage] || STATIONS[STATIONS.length-1];
+                
+                const segStart = width * prevStation.x;
+                const segEnd = width * nextStation.x;
+                
+                if (currentStage > 1) drawLine(startX, width * STATIONS[currentStage-1].x, centerY, '#38bdf8', 4);
+                
+                const currentHeadX = segStart + (segEnd - segStart) * progress;
+                drawLine(width * STATIONS[currentStage-1].x, currentHeadX, centerY, '#38bdf8', 4);
+                
+                let vehicleType = 'subway';
+                if (currentStage === 2) vehicleType = 'plane';
+                if (currentStage === 3) vehicleType = 'train';
+                
+                let vehicleY = centerY - 25; 
+                if (vehicleType === 'plane') vehicleY -= Math.sin(progress * Math.PI) * 50;
+                else vehicleY = centerY - 22;
+                
+                drawVehicle(currentHeadX, vehicleY, vehicleType);
+            } else if (currentStage > 3) {
+                drawLine(startX, endX, centerY, '#38bdf8', 4);
+            }
+
+            // Stations
+            STATIONS.forEach((st, idx) => {
+                const isActive = (currentStage - 1) === idx || (currentStage > 3 && idx === 3);
+                const isPassed = (currentStage - 1) > idx;
+                drawStation(width * st.x, centerY, st.name, isActive, isPassed);
+            });
+        }
+
+        // --- Animation Logic ---
+        function animate() {
+            if (currentStage === 0 || currentStage > 3) return;
+
+            progress += 0.005; // speed
+            draw();
+
+            if (progress >= 1) {
+                progress = 0;
+                currentStage++;
+                updateText();
+                
+                if (currentStage <= 3) {
+                    requestAnimationFrame(animate);
+                } else {
+                    draw();
+                    startSlideshow(); // Trigger Photos!
+                }
+            } else {
+                requestAnimationFrame(animate);
+            }
+        }
+
+        function updateText() {
+            if (currentStage === 1) {
+                stageTitle.innerText = "Subway to Airport";
+                stageDesc.innerText = "서울에서 지하철을 타고 인천/김포 공항으로 이동합니다.";
+            } else if (currentStage === 2) {
+                stageTitle.innerText = "Flight to Nagoya";
+                stageDesc.innerText = "비행기를 타고 바다 건너 츄부 국제공항으로 향합니다.";
+            } else if (currentStage === 3) {
+                stageTitle.innerText = "Train to Hikone";
+                stageDesc.innerText = "공항에서 전철을 타고 최종 목적지 히코네로 이동합니다.";
+            } else if (currentStage > 3) {
+                stageTitle.innerText = "Welcome to Hikone!";
+                stageDesc.innerText = "우리의 추억들이 펼쳐집니다.";
+            }
+        }
+
+        // --- Photo Slideshow Logic ---
+        function startSlideshow() {
+            // UI 변경
+            controls.style.opacity = '0';
+            setTimeout(() => controls.style.display = 'none', 500);
+            
+            photoOverlay.classList.add('active');
+            replayBtn.style.display = 'none'; // 처음엔 다시보기 버튼 숨김
+            currentPhotoIdx = 0;
+            showNextPhoto();
+        }
+
+        function showNextPhoto() {
+            const photo = MEMORY_PHOTOS[currentPhotoIdx];
+            
+            // Effect: Slight rotation toggle for realism
+            polaroidFrame.classList.remove('show');
+            
+            setTimeout(() => {
+                photoImg.src = photo.url;
+                // 이미지 로딩 실패 시 대체 이미지 표시 (권한 문제 등)
+                photoImg.onerror = function() {
+                    this.src = "https://placehold.co/600x400/333/white?text=Image+Load+Error";
+                    console.log("Image loading failed. Check Google Drive permissions.");
+                };
+                
+                photoCaption.innerText = photo.caption;
+                
+                // Random rotation between -3 and 3
+                const rot = Math.random() * 6 - 3; 
+                polaroidFrame.style.transform = `rotate(${rot}deg) scale(1)`;
+                polaroidFrame.classList.add('show');
+                
+                currentPhotoIdx++;
+                
+                // 다음 사진이 있으면 예약, 없으면 종료 처리
+                if (currentPhotoIdx < MEMORY_PHOTOS.length) {
+                    slideshowTimer = setTimeout(showNextPhoto, 3000);
+                } else {
+                    // 마지막 사진 후 다시보기 버튼 표시
+                    setTimeout(() => {
+                        replayBtn.style.display = 'block';
+                    }, 1000);
+                }
+            }, 500); // Wait for fade out
+        }
+
+        function stopSlideshow() {
+            clearTimeout(slideshowTimer);
+            photoOverlay.classList.remove('active');
+            controls.style.display = 'flex';
+            setTimeout(() => controls.style.opacity = '1', 100);
+        }
+
+        // --- Buttons ---
+        document.getElementById('startBtn').addEventListener('click', () => {
+            if (currentStage === 0 || currentStage > 3) {
+                currentStage = 1; progress = 0; updateText(); animate();
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            stopSlideshow();
+            currentStage = 0; progress = 0;
+            stageTitle.innerText = "Ready to Depart";
+            stageDesc.innerText = "서울에서 히코네까지, 우리만의 특별한 여정";
+            draw();
+        });
+
+        replayBtn.addEventListener('click', () => {
+            stopSlideshow();
+            currentStage = 1; progress = 0; updateText(); animate();
+        });
+
+        resize();
+    </script>
+</body>
+</html>
