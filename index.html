@@ -1012,6 +1012,9 @@
                 year: 2025,
                 label: '2025 · 彦根旅行',
                 scenery: 'hikone',
+                traveler: 'bear',
+                waiter: 'rabbit',
+                meetAt: 'hikone',
                 isDual: false,
                 color: '#0ea5e9',
                 colorEnd: '#38bdf8',
@@ -1098,6 +1101,9 @@
                 year: 2025,
                 label: '2025 · 서울 여행',
                 scenery: 'seoul',
+                traveler: 'rabbit',
+                waiter: 'bear',
+                meetAt: 'seoul',
                 isDual: false,
                 color: '#8b5cf6',
                 colorEnd: '#a78bfa',
@@ -1210,6 +1216,9 @@
                 year: 2025,
                 label: '2025 · 姫路旅行',
                 scenery: 'himeji_spring',
+                traveler: 'bear',
+                waiter: 'rabbit',
+                meetAt: 'himeji',
                 isDual: false,
                 color: '#e11d48',
                 colorEnd: '#fb7185',
@@ -1253,6 +1262,9 @@
                 lang: 'ja',
                 label: '2026 · 倉敷旅行',
                 scenery: 'kurashiki',
+                traveler: 'bear',
+                waiter: 'rabbit',
+                meetAt: 'himeji',
                 isDual: false,
                 color: '#0d9488',
                 colorEnd: '#2dd4bf',
@@ -1291,6 +1303,9 @@
                 lang: 'ja',
                 label: '2026 · 広島旅行',
                 scenery: 'hiroshima',
+                traveler: 'bear',
+                waiter: 'rabbit',
+                meetAt: 'himeji',
                 isDual: false,
                 color: '#ea580c',
                 colorEnd: '#fb923c',
@@ -1332,6 +1347,9 @@
                 lang: 'ja',
                 label: '2026 · 京都旅行',
                 scenery: 'kyoto',
+                traveler: 'bear',
+                waiter: 'rabbit',
+                meetAt: 'himeji',
                 isDual: false,
                 color: '#dc2626',
                 colorEnd: '#f87171',
@@ -1417,6 +1435,9 @@
                 lang: 'ja',
                 label: '2026 · 姫路旅行',
                 scenery: 'himeji_winter',
+                traveler: 'bear',
+                waiter: 'rabbit',
+                meetAt: 'himeji',
                 isDual: false,
                 color: '#db2777',
                 colorEnd: '#f472b6',
@@ -1453,6 +1474,9 @@
                 year: 2026,
                 label: '2026 · 서울 여행',
                 scenery: 'seoul',
+                traveler: 'rabbit',
+                waiter: 'bear',
+                meetAt: 'seoul',
                 isDual: false,
                 color: '#9333ea',
                 colorEnd: '#c084fc',
@@ -2793,6 +2817,83 @@
             ctx.restore();
         }
 
+        // --- Circular Caricature Avatar Renderer (2025 Couple Caricature Cropped Faces) ---
+        const CARICATURE_FILE_ID = '1LYcO1mcAuABlY9lgMNhuqBShiQ1dOM3q';
+        const caricatureImg = new Image();
+        caricatureImg.referrerPolicy = 'no-referrer';
+        caricatureImg.onerror = function() {
+            this.onerror = null;
+            this.src = `https://drive.google.com/thumbnail?id=${CARICATURE_FILE_ID}&sz=w1200`;
+        };
+        caricatureImg.src = `https://lh3.googleusercontent.com/d/${CARICATURE_FILE_ID}`;
+
+        // Exact normalized face crop regions on 1600x1138 caricature (Left: Lisa, Right: Youngsuk)
+        const AVATAR_CROPS = {
+            rabbit: { sx: 0.035, sy: 0.088, sw: 0.4375, sh: 0.615, offsetX: 0.0, offsetY: 0.03 },
+            bear:   { sx: 0.475, sy: 0.084, sw: 0.4625, sh: 0.650, offsetX: 0.06, offsetY: 0.02 }
+        };
+
+        function drawAvatarBadge(x, y, role, scale = 1, showWaitingHeart = false) {
+            const r = (width < 640 ? 18 : 24) * scale;
+            const isBear = role === 'bear';
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Soft drop shadow & white sticker outer frame
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = isBear ? 'rgba(59, 130, 246, 0.34)' : 'rgba(236, 72, 153, 0.34)';
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, r + 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Warm off-white caricature paper backdrop inside circle
+            ctx.fillStyle = '#f3f1ee';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw crisp circular cropped caricature face
+            if (caricatureImg.complete && caricatureImg.naturalWidth > 0) {
+                const c = AVATAR_CROPS[role] || AVATAR_CROPS.bear;
+                const nw = caricatureImg.naturalWidth;
+                const nh = caricatureImg.naturalHeight;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(
+                    caricatureImg,
+                    nw * c.sx, nh * c.sy, nw * c.sw, nh * c.sh,
+                    -r + r * c.offsetX, -r + r * c.offsetY, r * 2, r * 2
+                );
+                ctx.restore();
+            }
+
+            // Colored circular ring accent (sky-blue for Youngsuk, pink for Lisa)
+            ctx.strokeStyle = isBear ? '#60a5fa' : '#f472b6';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.stroke();
+
+            if (showWaitingHeart) {
+                const heartBob = Math.sin(animTick * 0.16) * 3;
+                drawMiniHeart(r * 0.82, -r * 0.88 + heartBob, 7, '#ec4899', 0.96);
+            }
+
+            ctx.restore();
+        }
+
+        function drawCoupleAvatars(x, y, scale = 1) {
+            const sep = (width < 640 ? 15 : 20.5) * scale;
+            const bob = Math.sin(animTick * 0.16) * 2.5;
+            drawAvatarBadge(x - sep, y + bob, 'bear', scale, false);
+            drawAvatarBadge(x + sep, y - bob, 'rabbit', scale, false);
+            drawMiniHeart(x, y - (width < 640 ? 22 : 29) * scale + Math.sin(animTick * 0.2) * 2.5, width < 640 ? 8 : 10, '#ec4899', 0.96);
+        }
+
         function drawVehicle(x, y, angle, type, stripeColor) {
             const vScale = width < 640 ? 0.78 : 1;
             ctx.save();
@@ -3022,7 +3123,22 @@
                     drawStation(pts[idx].x, pts[idx].y, st, isActive, isPassed, activeColor, staggerAbove, compactMobile);
                 });
 
-                // 4. Draw moving vehicle + trail particles
+                // 4. Draw waiting character + moving vehicle + character avatar(s)
+                const meetIdx = journey.meetAt
+                    ? stations.findIndex((s) => s.id === journey.meetAt)
+                    : stations.length - 1;
+                const travelerRole = journey.traveler || 'bear';
+                const waiterRole = journey.waiter || 'rabbit';
+                const hasMet = meetIdx >= 0 && (currentStage - 1) >= meetIdx;
+
+                // Show waiting partner bouncing gently above their waiting station before reunion
+                if (waiterRole && meetIdx >= 0 && !hasMet && currentStage <= maxStage) {
+                    const mp = pts[meetIdx];
+                    const waitBob = Math.sin(animTick * 0.14) * 3.5;
+                    const waitY = mp.y - (isMobile ? 42 : 48) + waitBob;
+                    drawAvatarBadge(mp.x, waitY, waiterRole, 0.95, true);
+                }
+
                 if (currentStage <= maxStage) {
                     const segIdx = currentStage - 1;
                     const vType = journey.vehicles[segIdx] || 'train';
@@ -3044,8 +3160,20 @@
                     spawnVehicleTrail(drawX, drawY, drawAngle, vType, activeColorEnd);
                     updateAndDrawParticles();
                     drawVehicle(drawX, drawY, drawAngle, vType, stripeColor);
+
+                    // Floating circular character avatar(s) riding above the vehicle
+                    const avatarOffsetY = (vType === 'plane' ? 35 : 37) * (isMobile ? 0.85 : 1);
+                    const rideBob = Math.sin(animTick * 0.2) * 2.2;
+                    if (hasMet) {
+                        drawCoupleAvatars(drawX, drawY - avatarOffsetY + rideBob, 0.88);
+                    } else {
+                        drawAvatarBadge(drawX, drawY - avatarOffsetY + rideBob, travelerRole, 0.94, false);
+                    }
                 } else {
                     updateAndDrawParticles();
+                    // Reunited couple avatars above final destination!
+                    const lastPt = pts[pts.length - 1];
+                    drawCoupleAvatars(lastPt.x, lastPt.y - (isMobile ? 44 : 54), 1.0);
                 }
 
                 const overall = currentStage <= maxStage
@@ -3125,7 +3253,13 @@
                             drawX = pos.x + Math.sin(pos.angle) * 14;
                             drawY = pos.y - Math.cos(pos.angle) * 14;
                         }
-                        activeVehicles.push({ drawX, drawY, drawAngle, vType });
+                        activeVehicles.push({
+                            drawX,
+                            drawY,
+                            drawAngle,
+                            vType,
+                            role: pathIdx === 0 ? 'bear' : 'rabbit'
+                        });
                     }
                 });
 
@@ -3134,18 +3268,20 @@
                     const arrived = currentStage > maxStage;
                     drawStation(sharedDest.pt.x, sharedDest.pt.y, sharedDest.st, arrived, arrived, activeColor, false);
                     if (arrived) {
-                        const bob = Math.sin(animTick * 0.16) * 4;
-                        drawMiniHeart(sharedDest.pt.x, sharedDest.pt.y - 42 + bob, 13, '#ec4899', 0.96);
+                        drawCoupleAvatars(sharedDest.pt.x, sharedDest.pt.y - (isMobile ? 44 : 54), 1.02);
                     }
                 }
 
-                // 3. Trails, fireworks, and vehicles on top
+                // 3. Trails, fireworks, vehicles, and circular character avatars on top
                 activeVehicles.forEach((v) => {
                     spawnVehicleTrail(v.drawX, v.drawY, v.drawAngle, v.vType, activeColorEnd);
                 });
                 updateAndDrawParticles();
                 activeVehicles.forEach((v) => {
                     drawVehicle(v.drawX, v.drawY, v.drawAngle, v.vType, stripeColor);
+                    const avatarOffsetY = (v.vType === 'plane' ? 33 : 35) * (isMobile ? 0.85 : 1);
+                    const rideBob = Math.sin(animTick * 0.2 + (v.role === 'bear' ? 0 : 1.5)) * 2.2;
+                    drawAvatarBadge(v.drawX, v.drawY - avatarOffsetY + rideBob, v.role, 0.92, false);
                 });
 
                 updateJourneyHud(journey, easedTotal);
@@ -3179,6 +3315,14 @@
                 updateText();
 
                 if (currentStage <= maxStage) {
+                    // Celebrate mid-route pickup when traveler meets waiting partner (e.g. at Himeji before Kurashiki/Hiroshima/Kyoto!)
+                    if (!journey.isDual && journey.meetAt) {
+                        const meetIdx = journey.stations.findIndex((s) => s.id === journey.meetAt);
+                        if (meetIdx > 0 && meetIdx < journey.stations.length - 1 && (currentStage - 1) === meetIdx) {
+                            const centerY = width < 640 ? height * 0.59 : height * 0.56;
+                            spawnArrivalBurst(width * journey.stations[meetIdx].x, centerY, '#ec4899');
+                        }
+                    }
                     animationFrame = requestAnimationFrame(animateJourney);
                 } else {
                     const centerY = width < 640 ? height * 0.59 : height * 0.56;
