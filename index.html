@@ -302,8 +302,8 @@
             align-items: center;
             gap: 0.45rem;
             z-index: 20;
-            width: 95%;
-            max-width: 1080px;
+            width: 97%;
+            max-width: 1240px;
             transition: opacity 0.45s ease;
         }
 
@@ -340,7 +340,8 @@
 
         .year-row.row-2026 {
             background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(245, 243, 255, 0.72), rgba(253, 242, 248, 0.76));
-            padding: 10px 18px;
+            padding: 10px 16px;
+            gap: 0.48rem;
             border-radius: 26px;
             border: 1.5px solid rgba(196, 181, 253, 0.8);
             box-shadow:
@@ -400,8 +401,8 @@
         .btn:active { transform: translateY(0) scale(0.98); }
 
         .row-2026 .btn {
-            padding: 9px 18px;
-            font-size: 1.1rem;
+            padding: 8px 14px;
+            font-size: 1.04rem;
             border: 1px solid rgba(255, 255, 255, 0.5);
         }
 
@@ -636,6 +637,325 @@
         .slide-btn.menu-btn { background: linear-gradient(135deg, #1e293b, #334155); color: #ffffff; border-color: transparent; }
         .slide-btn.paused { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
 
+        /* --- 2026 Box Inline Letter Icon Button --- */
+        .letter-trigger-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #fff7ed 0%, #ffe4e6 55%, #fce7f3 100%);
+            color: #be123c;
+            border: 1.5px solid rgba(251, 113, 133, 0.7);
+            box-shadow:
+                0 6px 16px rgba(225, 29, 72, 0.2),
+                inset 0 1px 2px rgba(255, 255, 255, 0.95);
+            font-family: 'Patrick Hand', 'Gaegu', 'Yomogi', cursive;
+            font-size: 1.04rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+        }
+
+        .letter-trigger-btn:hover {
+            transform: translateY(-2px) scale(1.06);
+            box-shadow: 0 10px 22px rgba(225, 29, 72, 0.3);
+        }
+
+        .letter-trigger-icon {
+            display: inline-block;
+            font-size: 1.24rem;
+            line-height: 1;
+            animation: envelopeWiggle 2.8s ease-in-out infinite;
+        }
+
+        @keyframes envelopeWiggle {
+            0%, 75%, 100% { transform: rotate(0deg) scale(1); }
+            82% { transform: rotate(-10deg) scale(1.12); }
+            89% { transform: rotate(9deg) scale(1.12); }
+            95% { transform: rotate(-5deg) scale(1.06); }
+        }
+
+        /* --- Animated Envelope & Letter Overlay --- */
+        #letterOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 45;
+            background: rgba(15, 23, 42, 0.42);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.38s ease;
+        }
+
+        #letterOverlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Stage 1: Interactive 3D Envelope Opening */
+        .envelope-stage {
+            position: absolute;
+            width: min(320px, 84vw);
+            height: 210px;
+            perspective: 900px;
+            transition: transform 0.55s ease, opacity 0.45s ease;
+        }
+
+        #letterOverlay.opened .envelope-stage {
+            opacity: 0;
+            transform: translateY(34px) scale(0.88);
+            pointer-events: none;
+        }
+
+        .envelope-body {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, #fffaf5 0%, #fde8e8 100%);
+            border-radius: 14px;
+            border: 1.5px solid #fda4af;
+            box-shadow: 0 22px 48px rgba(15, 23, 42, 0.28);
+            overflow: hidden;
+        }
+
+        /* Mini letter peeking out as flap opens */
+        .envelope-peek-card {
+            position: absolute;
+            left: 10%;
+            right: 10%;
+            bottom: 14px;
+            height: 155px;
+            background: #fffdf9;
+            border-radius: 10px;
+            border: 1px solid #fecdd3;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: #be123c;
+            font-weight: 700;
+            font-size: 1.15rem;
+            transform: translateY(20px);
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+            z-index: 2;
+        }
+
+        #letterOverlay.opening .envelope-peek-card {
+            transform: translateY(-78px);
+        }
+
+        /* Front pocket fold triangles (responsive & cleanly rounded) */
+        .envelope-pocket {
+            position: absolute;
+            inset: 0;
+            border-radius: 14px;
+            overflow: hidden;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .envelope-pocket::before,
+        .envelope-pocket::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+
+        .envelope-pocket::before {
+            background: #ffe4e6;
+            clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+        }
+
+        .envelope-pocket::after {
+            background: linear-gradient(180deg, #fecdd3 0%, #fda4af 100%);
+            opacity: 0.58;
+            clip-path: polygon(0 100%, 50% 50%, 100% 100%);
+        }
+
+        /* Top 3D flipping envelope flap */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 118px;
+            transform-origin: top center;
+            transform: rotateX(0deg);
+            transition: transform 0.55s cubic-bezier(0.25, 0.8, 0.25, 1), z-index 0s linear 0.22s;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .envelope-flap::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #fecdd3 0%, #fda4af 100%);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            filter: drop-shadow(0 4px 6px rgba(190, 18, 60, 0.16));
+        }
+
+        #letterOverlay.opening .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        /* Red heart wax seal */
+        .wax-seal {
+            position: absolute;
+            top: 96px;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(1);
+            width: 44px;
+            height: 44px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48 65%, #9f1239 100%);
+            color: #fff1f2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            box-shadow: 0 5px 14px rgba(159, 18, 57, 0.42);
+            z-index: 5;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        #letterOverlay.opening .wax-seal {
+            transform: translate(-50%, -50%) scale(1.3);
+            opacity: 0;
+        }
+
+        /* Stage 2: Opened Warm Stationery Letter Paper */
+        .letter-paper {
+            position: relative;
+            width: min(540px, 92vw);
+            max-height: 88dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: linear-gradient(180deg, #fffdf9 0%, #fff7f7 100%);
+            border-radius: 20px;
+            border: 2px solid rgba(253, 164, 175, 0.65);
+            box-shadow:
+                0 28px 65px rgba(15, 23, 42, 0.32),
+                inset 0 0 28px rgba(254, 205, 211, 0.25);
+            padding: 22px 26px 20px 26px;
+            color: #334155;
+            opacity: 0;
+            transform: translateY(36px) scale(0.92);
+            pointer-events: none;
+            transition: opacity 0.48s ease, transform 0.52s cubic-bezier(0.175, 0.885, 0.32, 1.18);
+        }
+
+        #letterOverlay.opened .letter-paper {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .letter-top-tape {
+            width: 88px;
+            height: 20px;
+            margin: -10px auto 10px auto;
+            flex-shrink: 0;
+            border-radius: 4px;
+            background: linear-gradient(90deg, rgba(244, 114, 182, 0.55), rgba(167, 139, 250, 0.55));
+            transform: rotate(-1.6deg);
+        }
+
+        .letter-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1.5px dashed rgba(244, 114, 182, 0.45);
+        }
+
+        .letter-to {
+            font-size: clamp(1.38rem, 2.8vw, 1.75rem);
+            font-weight: 700;
+            color: #be123c;
+        }
+
+        .letter-date {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .letter-scroll-area {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-right: 4px;
+        }
+
+        .letter-body {
+            font-size: clamp(1.06rem, 2vw, 1.24rem);
+            line-height: 30px;
+            color: #334155;
+            white-space: pre-wrap;
+            word-break: normal;
+            overflow-wrap: break-word;
+            user-select: text;
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 29px,
+                rgba(251, 113, 133, 0.16) 29px,
+                rgba(251, 113, 133, 0.16) 30px
+            );
+        }
+
+        .letter-sign {
+            margin-top: 12px;
+            text-align: right;
+            font-size: clamp(1.2rem, 2.3vw, 1.45rem);
+            font-weight: 700;
+            color: #be123c;
+        }
+
+        .letter-footer {
+            margin-top: 14px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .letter-close-btn {
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+            color: #ffffff;
+            border: none;
+            padding: 9px 26px;
+            border-radius: 999px;
+            font-family: 'Patrick Hand', 'Gaegu', 'Yomogi', cursive;
+            font-size: 1.08rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(225, 29, 72, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .letter-close-btn:hover {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 10px 20px rgba(225, 29, 72, 0.38);
+        }
+
         /* --- Mobile Responsive Optimization (iPhone / Android) --- */
         @media (max-width: 768px) {
             .mobile-br {
@@ -869,6 +1189,32 @@
                 padding: 7px 12px;
                 font-size: 0.92rem;
             }
+
+            .letter-trigger-btn {
+                grid-column: 1 / -1;
+                width: 62%;
+                justify-self: center;
+                padding: 8px 16px;
+                font-size: 0.98rem;
+                margin-top: 2px;
+            }
+
+            .letter-paper {
+                padding: 18px 18px 16px 18px;
+                max-height: 84dvh;
+            }
+
+            .letter-body {
+                font-size: 1.04rem;
+                line-height: 28px;
+                background: repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent 27px,
+                    rgba(251, 113, 133, 0.16) 27px,
+                    rgba(251, 113, 133, 0.16) 28px
+                );
+            }
         }
     </style>
 </head>
@@ -945,6 +1291,46 @@
             </div>
         </div>
 
+        <!-- Letter Overlay Modal (Hidden initially) -->
+        <div id="letterOverlay" aria-hidden="true">
+            <!-- Stage 1: Animated Wax-Sealed Envelope -->
+            <div class="envelope-stage" id="envelopeStage">
+                <div class="envelope-body"></div>
+                <div class="envelope-peek-card">
+                    <span>💌</span>
+                    <span>To. リサへ</span>
+                </div>
+                <div class="envelope-pocket"></div>
+                <div class="envelope-flap"></div>
+                <div class="wax-seal">❤️</div>
+            </div>
+
+            <!-- Stage 2: Opened Letter Stationery -->
+            <div class="letter-paper" id="letterPaper" role="dialog" aria-modal="true" aria-labelledby="letterToTitle">
+                <div class="letter-top-tape"></div>
+                <div class="letter-header">
+                    <div class="letter-to" id="letterToTitle">To. リサへ 💌</div>
+                    <div class="letter-date">2026. 12. 31</div>
+                </div>
+                <div class="letter-scroll-area">
+                    <div class="letter-body" id="letterBody">今年も本当にお疲れさま。
+大変なこともあったし、嬉しいこともあったけど、
+よく乗り越えて1年間一緒にいてくれてありがとう。
+
+リサがそばにいてくれて、すごく力になったよ。
+来年はもう少し頑張ってダイエットもして、
+日本語も一生懸命勉強して、
+リサのもとへ駆けつけるね。
+
+来年もよろしくね~~ ❤️</div>
+                    <div class="letter-sign">From. ヨンソクより 💕</div>
+                </div>
+                <div class="letter-footer">
+                    <button id="closeLetterBtn" class="letter-close-btn" type="button">💌 閉じる</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Controls -->
         <div class="controls" id="controls">
             <div class="year-sections" id="yearSections">
@@ -958,7 +1344,7 @@
                     <button class="btn btn-himeji" data-journey="himeji_trip"><span>🏯</span> 姫路旅行 <span class="photo-count-pill">9</span></button>
                 </div>
 
-                <!-- 2026 Trips -->
+                <!-- 2026 Trips + Letter Icon -->
                 <div class="year-row row-2026">
                     <span class="year-badge badge-2026">✨ 2026</span>
                     <button class="btn btn-kurashiki26" data-journey="kurashiki_2026"><span>🛶</span> 倉敷旅行 <span class="photo-count-pill">5</span></button>
@@ -967,6 +1353,10 @@
                     <button class="btn btn-tokyo26" data-journey="tokyo_2026"><span>🗼</span> 東京旅行 <span class="photo-count-pill">7</span></button>
                     <button class="btn btn-himeji26" data-journey="himeji_2026"><span>🎄</span> 姫路旅行 <span class="photo-count-pill">6</span></button>
                     <button class="btn btn-seoul26" data-journey="seoul_2026"><span>🇰🇷</span> 서울 여행 <span class="photo-count-pill">16</span></button>
+                    <button id="openLetterBtn" class="letter-trigger-btn" type="button" title="リサへの手紙">
+                        <span class="letter-trigger-icon">💌</span>
+                        <span>手紙</span>
+                    </button>
                 </div>
             </div>
             <div class="journey-action-row" id="journeyActionRow">
@@ -3780,6 +4170,44 @@
             startSnowLoop();
         }
 
+        // Letter Elements
+        const letterOverlay = document.getElementById('letterOverlay');
+        const openLetterBtn = document.getElementById('openLetterBtn');
+        const closeLetterBtn = document.getElementById('closeLetterBtn');
+        let letterTimer1 = null;
+        let letterTimer2 = null;
+
+        function openLetterModal() {
+            clearTimeout(letterTimer1);
+            clearTimeout(letterTimer2);
+            letterOverlay.classList.remove('opening', 'opened');
+            letterOverlay.classList.add('active');
+            letterOverlay.setAttribute('aria-hidden', 'false');
+
+            // Stage 1: Pop wax seal & flip envelope flap open
+            letterTimer1 = setTimeout(() => {
+                letterOverlay.classList.add('opening');
+            }, 180);
+
+            // Stage 2: Smoothly reveal full stationery letter paper
+            letterTimer2 = setTimeout(() => {
+                letterOverlay.classList.add('opened');
+            }, 920);
+        }
+
+        function closeLetterModal() {
+            clearTimeout(letterTimer1);
+            clearTimeout(letterTimer2);
+            letterOverlay.classList.remove('active', 'opening', 'opened');
+            letterOverlay.setAttribute('aria-hidden', 'true');
+        }
+
+        openLetterBtn.addEventListener('click', openLetterModal);
+        closeLetterBtn.addEventListener('click', closeLetterModal);
+        letterOverlay.addEventListener('click', (e) => {
+            if (e.target === letterOverlay) closeLetterModal();
+        });
+
         // --- Event Listeners ---
         document.querySelectorAll('[data-journey]').forEach((btn) => {
             btn.addEventListener('click', () => startJourney(btn.dataset.journey));
@@ -3795,6 +4223,10 @@
         overlayMenuBtn.addEventListener('click', resetMenu);
 
         document.addEventListener('keydown', (e) => {
+            if (letterOverlay.classList.contains('active')) {
+                if (e.key === 'Escape') closeLetterModal();
+                return;
+            }
             if (!isSlideshowActive) return;
             if (e.key === 'ArrowLeft') goPrevPhoto();
             else if (e.key === 'ArrowRight') goNextPhoto();
