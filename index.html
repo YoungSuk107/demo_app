@@ -699,9 +699,25 @@
             pointer-events: auto;
         }
 
+        /* Dedicated Letter Open FX Canvas (Hearts & Starlight Sparkles) */
+        #letterFxCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Once the stationery paper blooms open, layer FX cleanly behind it so text stays 100% crisp */
+        #letterOverlay.opened #letterFxCanvas {
+            z-index: 5;
+        }
+
         /* Stage 1: Interactive 3D Envelope Opening */
         .envelope-stage {
             position: absolute;
+            z-index: 4;
             width: min(320px, 84vw);
             height: 210px;
             perspective: 900px;
@@ -839,6 +855,7 @@
         /* Stage 2: Opened Warm Stationery Letter Paper */
         .letter-paper {
             position: relative;
+            z-index: 6;
             width: min(540px, 92vw);
             max-height: 88dvh;
             display: flex;
@@ -1293,6 +1310,7 @@
 
         <!-- Letter Overlay Modal (Hidden initially) -->
         <div id="letterOverlay" aria-hidden="true">
+            <canvas id="letterFxCanvas"></canvas>
             <!-- Stage 1: Animated Wax-Sealed Envelope -->
             <div class="envelope-stage" id="envelopeStage">
                 <div class="envelope-body"></div>
@@ -4170,12 +4188,389 @@
             startSnowLoop();
         }
 
-        // Letter Elements
+        // Letter Elements & Heart/Sparkle FX Engine
         const letterOverlay = document.getElementById('letterOverlay');
+        const letterPaper = document.getElementById('letterPaper');
+        const letterFxCanvas = document.getElementById('letterFxCanvas');
+        const lfxCtx = letterFxCanvas.getContext('2d');
         const openLetterBtn = document.getElementById('openLetterBtn');
         const closeLetterBtn = document.getElementById('closeLetterBtn');
         let letterTimer1 = null;
         let letterTimer2 = null;
+        let letterFxFrameId = null;
+        let letterFxLastTs = 0;
+        let letterFxW = 0;
+        let letterFxH = 0;
+        let letterBurstParticles = [];
+        let letterAmbientParticles = [];
+        let letterFxRings = [];
+
+        const LETTER_HEART_COLORS = ['#f43f5e', '#fb7185', '#fda4af', '#f472b6', '#fbbf24', '#e879f9'];
+        const LETTER_SPARKLE_COLORS = ['#fde68a', '#fbbf24', '#ffffff', '#fbcfe8', '#fda4af'];
+
+        function resizeLetterFxCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            letterFxW = window.innerWidth;
+            letterFxH = window.innerHeight;
+            letterFxCanvas.width = Math.round(letterFxW * dpr);
+            letterFxCanvas.height = Math.round(letterFxH * dpr);
+            lfxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawFxHeart(c, x, y, size, rot, color, alpha) {
+            if (alpha <= 0.01) return;
+            c.save();
+            c.translate(x, y);
+            c.rotate(rot);
+            c.globalAlpha = alpha;
+            c.fillStyle = color;
+            const s = size;
+            c.beginPath();
+            c.moveTo(0, s * 0.35);
+            c.bezierCurveTo(-s * 0.55, -s * 0.2, -s, s * 0.35, 0, s);
+            c.bezierCurveTo(s, s * 0.35, s * 0.55, -s * 0.2, 0, s * 0.35);
+            c.closePath();
+            c.fill();
+            // Glossy micro highlight
+            c.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            c.beginPath();
+            c.ellipse(-s * 0.28, s * 0.28, s * 0.14, s * 0.09, -0.5, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+        }
+
+        function drawFxSparkle(c, x, y, size, rot, color, alpha) {
+            if (alpha <= 0.01) return;
+            c.save();
+            c.translate(x, y);
+            c.rotate(rot);
+            // Soft outer halo (no shadowBlur for locked 60fps)
+            c.globalAlpha = alpha * 0.26;
+            c.fillStyle = color;
+            c.beginPath();
+            c.arc(0, 0, size * 0.9, 0, Math.PI * 2);
+            c.fill();
+            // Crisp 4-pointed starlight diamond
+            c.globalAlpha = alpha;
+            c.fillStyle = color;
+            c.beginPath();
+            const r = size;
+            const ir = size * 0.22;
+            c.moveTo(0, -r);
+            c.quadraticCurveTo(ir, -ir, r, 0);
+            c.quadraticCurveTo(ir, ir, 0, r);
+            c.quadraticCurveTo(-ir, ir, -r, 0);
+            c.quadraticCurveTo(-ir, -ir, 0, -r);
+            c.closePath();
+            c.fill();
+            // Bright white center core
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.arc(0, 0, size * 0.22, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+        }
+
+        function drawFxOrb(c, x, y, size, color, alpha) {
+            if (alpha <= 0.01) return;
+            c.save();
+            c.globalAlpha = alpha * 0.28;
+            c.fillStyle = color;
+            c.beginPath();
+            c.arc(x, y, size * 1.9, 0, Math.PI * 2);
+            c.fill();
+            c.globalAlpha = alpha * 0.92;
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.arc(x, y, size * 0.72, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+        }
+
+        function spawnLetterSealBurst() {
+            const cx = letterFxW * 0.5;
+            const cy = letterFxH * 0.5 - 6;
+            const isMobile = letterFxW <= 768;
+            const speedScale = isMobile ? 0.72 : 1;
+
+            // Rose-gold & champagne expanding shockwave rings
+            letterFxRings.push(
+                { x: cx, y: cy, r: 12, maxR: isMobile ? 165 : 230, color: '#fb7185', alpha: 0.85, lineWidth: 3.2 },
+                { x: cx, y: cy, r: 4, maxR: isMobile ? 125 : 175, color: '#fde68a', alpha: 0.75, lineWidth: 2.4 }
+            );
+
+            // 42 glossy pastel & gold hearts bursting outward from the envelope
+            const heartCount = isMobile ? 32 : 44;
+            for (let i = 0; i < heartCount; i++) {
+                const angle = (Math.PI * 2 * i) / heartCount + (Math.random() - 0.5) * 0.32;
+                const speed = (150 + Math.random() * 270) * speedScale;
+                letterBurstParticles.push({
+                    kind: 'heart',
+                    x: cx + (Math.random() - 0.5) * 26,
+                    y: cy + (Math.random() - 0.5) * 18,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - (65 + Math.random() * 75) * speedScale,
+                    gravity: 175 + Math.random() * 85,
+                    drag: 0.972,
+                    size: (isMobile ? 7.5 : 9) + Math.random() * 9.5,
+                    rot: (Math.random() - 0.5) * 0.9,
+                    vRot: (Math.random() - 0.5) * 3.4,
+                    color: LETTER_HEART_COLORS[i % LETTER_HEART_COLORS.length],
+                    life: 0,
+                    maxLife: 1.35 + Math.random() * 0.95,
+                    twinklePhase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // 34 twinkling 4-point starlight sparkles
+            const sparkleCount = isMobile ? 26 : 36;
+            for (let i = 0; i < sparkleCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (110 + Math.random() * 310) * speedScale;
+                letterBurstParticles.push({
+                    kind: 'sparkle',
+                    x: cx + (Math.random() - 0.5) * 30,
+                    y: cy + (Math.random() - 0.5) * 22,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - (55 + Math.random() * 60) * speedScale,
+                    gravity: 95 + Math.random() * 60,
+                    drag: 0.965,
+                    size: (isMobile ? 6.5 : 8) + Math.random() * 8.5,
+                    rot: Math.random() * Math.PI,
+                    vRot: (Math.random() - 0.5) * 4.2,
+                    color: LETTER_SPARKLE_COLORS[i % LETTER_SPARKLE_COLORS.length],
+                    life: 0,
+                    maxLife: 1.15 + Math.random() * 0.95,
+                    twinklePhase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // 18 warm golden starlight bokeh orbs
+            for (let i = 0; i < 18; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (90 + Math.random() * 240) * speedScale;
+                letterBurstParticles.push({
+                    kind: 'orb',
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 45 * speedScale,
+                    gravity: 50,
+                    drag: 0.96,
+                    size: 2.8 + Math.random() * 3.8,
+                    rot: 0,
+                    vRot: 0,
+                    color: i % 2 === 0 ? '#fde68a' : '#fda4af',
+                    life: 0,
+                    maxLife: 1.05 + Math.random() * 0.75,
+                    twinklePhase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function spawnLetterPaperHaloBurst() {
+            const rect = letterPaper.getBoundingClientRect();
+            const pw = rect.width || Math.min(540, letterFxW * 0.92);
+            const ph = rect.height || Math.min(520, letterFxH * 0.72);
+            const left = rect.width ? rect.left : (letterFxW - pw) / 2;
+            const top = rect.height ? rect.top : (letterFxH - ph) / 2;
+
+            // Dainty ring of sparkles & mini hearts blooming along the paper border
+            const count = letterFxW <= 768 ? 22 : 30;
+            for (let i = 0; i < count; i++) {
+                const side = i % 4;
+                let x, y, nx = 0, ny = 0;
+                const t = Math.random();
+                if (side === 0) { x = left + pw * t; y = top; ny = -1; nx = (t - 0.5) * 0.8; }
+                else if (side === 1) { x = left + pw; y = top + ph * t; nx = 1; ny = (t - 0.5) * 0.6; }
+                else if (side === 2) { x = left + pw * t; y = top + ph; ny = 1; nx = (t - 0.5) * 0.8; }
+                else { x = left; y = top + ph * t; nx = -1; ny = (t - 0.5) * 0.6; }
+
+                const speed = 42 + Math.random() * 88;
+                const isHeart = i % 2 === 0;
+                letterBurstParticles.push({
+                    kind: isHeart ? 'heart' : 'sparkle',
+                    x,
+                    y,
+                    vx: nx * speed + (Math.random() - 0.5) * 24,
+                    vy: ny * speed - 22 + (Math.random() - 0.5) * 20,
+                    gravity: 28,
+                    drag: 0.975,
+                    size: isHeart ? (6.5 + Math.random() * 6.5) : (6 + Math.random() * 7),
+                    rot: (Math.random() - 0.5) * 0.8,
+                    vRot: (Math.random() - 0.5) * 2.5,
+                    color: isHeart
+                        ? LETTER_HEART_COLORS[i % LETTER_HEART_COLORS.length]
+                        : LETTER_SPARKLE_COLORS[i % LETTER_SPARKLE_COLORS.length],
+                    life: 0,
+                    maxLife: 1.2 + Math.random() * 0.8,
+                    twinklePhase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function createAmbientLetterParticle(randomY) {
+            const isMobile = letterFxW <= 768;
+            const paperW = Math.min(540, letterFxW * 0.92);
+            const sideMargin = Math.max(24, (letterFxW - paperW) / 2);
+            let x, y;
+
+            if (!isMobile && sideMargin > 70) {
+                // Float gracefully in the open left/right sky around the stationery paper
+                const onLeft = Math.random() < 0.5;
+                x = onLeft
+                    ? 18 + Math.random() * (sideMargin - 28)
+                    : letterFxW - sideMargin + 10 + Math.random() * (sideMargin - 28);
+                y = randomY ? Math.random() * letterFxH : letterFxH + 16 + Math.random() * 40;
+            } else {
+                // On mobile, drift near top/bottom margins & edges so text stays 100% legible
+                const zone = Math.random();
+                if (zone < 0.45) {
+                    x = 18 + Math.random() * (letterFxW - 36);
+                    y = randomY ? 12 + Math.random() * 72 : 76 + Math.random() * 24;
+                } else if (zone < 0.82) {
+                    x = 18 + Math.random() * (letterFxW - 36);
+                    y = randomY ? letterFxH - 85 + Math.random() * 75 : letterFxH + 12;
+                } else {
+                    x = Math.random() < 0.5 ? (8 + Math.random() * 18) : (letterFxW - 26 + Math.random() * 18);
+                    y = randomY ? Math.random() * letterFxH : letterFxH + 14;
+                }
+            }
+
+            const kindRoll = Math.random();
+            const kind = kindRoll < 0.48 ? 'heart' : (kindRoll < 0.84 ? 'sparkle' : 'orb');
+            return {
+                kind,
+                x,
+                y,
+                baseX: x,
+                vy: -(14 + Math.random() * 22),
+                swayAmp: 8 + Math.random() * 16,
+                swaySpeed: 0.9 + Math.random() * 1.1,
+                swayPhase: Math.random() * Math.PI * 2,
+                size: kind === 'heart' ? (6.5 + Math.random() * 6.5) : (kind === 'sparkle' ? (5.5 + Math.random() * 6.5) : (2.2 + Math.random() * 2.6)),
+                rot: (Math.random() - 0.5) * 0.5,
+                vRot: (Math.random() - 0.5) * 0.9,
+                color: kind === 'heart'
+                    ? LETTER_HEART_COLORS[Math.floor(Math.random() * LETTER_HEART_COLORS.length)]
+                    : LETTER_SPARKLE_COLORS[Math.floor(Math.random() * LETTER_SPARKLE_COLORS.length)],
+                alphaMax: isMobile ? (0.48 + Math.random() * 0.28) : (0.55 + Math.random() * 0.35),
+                twinklePhase: Math.random() * Math.PI * 2,
+                twinkleSpeed: 2.2 + Math.random() * 2.4,
+                age: randomY ? Math.random() * 2 : 0
+            };
+        }
+
+        function startLetterFxLoop() {
+            cancelAnimationFrame(letterFxFrameId);
+            resizeLetterFxCanvas();
+            letterBurstParticles = [];
+            letterFxRings = [];
+            letterAmbientParticles = [];
+
+            const ambientCount = letterFxW <= 768 ? 16 : 26;
+            for (let i = 0; i < ambientCount; i++) {
+                letterAmbientParticles.push(createAmbientLetterParticle(true));
+            }
+
+            letterFxLastTs = performance.now();
+            const tick = (now) => {
+                if (!letterOverlay.classList.contains('active')) {
+                    lfxCtx.clearRect(0, 0, letterFxW, letterFxH);
+                    letterFxFrameId = null;
+                    return;
+                }
+                const dt = Math.min((now - letterFxLastTs) / 1000, 0.05);
+                letterFxLastTs = now;
+                lfxCtx.clearRect(0, 0, letterFxW, letterFxH);
+
+                // 1. Update & draw ambient floating hearts & starlight
+                for (let i = 0; i < letterAmbientParticles.length; i++) {
+                    const p = letterAmbientParticles[i];
+                    p.age += dt;
+                    p.y += p.vy * dt;
+                    p.x = p.baseX + Math.sin(p.age * p.swaySpeed + p.swayPhase) * p.swayAmp;
+                    p.rot += p.vRot * dt;
+
+                    const fadeIn = Math.min(1, p.age / 0.8);
+                    const twinkle = 0.58 + 0.42 * Math.sin(p.age * p.twinkleSpeed + p.twinklePhase);
+                    const alpha = p.alphaMax * fadeIn * twinkle;
+
+                    if (p.kind === 'heart') drawFxHeart(lfxCtx, p.x, p.y, p.size, p.rot, p.color, alpha);
+                    else if (p.kind === 'sparkle') drawFxSparkle(lfxCtx, p.x, p.y, p.size, p.rot, p.color, alpha);
+                    else drawFxOrb(lfxCtx, p.x, p.y, p.size, p.color, alpha);
+
+                    if (p.y < -28) {
+                        letterAmbientParticles[i] = createAmbientLetterParticle(false);
+                    }
+                }
+
+                // 2. Update & draw expanding shockwave rings
+                for (let i = letterFxRings.length - 1; i >= 0; i--) {
+                    const ring = letterFxRings[i];
+                    ring.r += (ring.maxR - ring.r) * Math.min(1, dt * 6.5) + dt * 45;
+                    ring.alpha -= dt * 1.15;
+                    if (ring.alpha <= 0.01 || ring.r >= ring.maxR) {
+                        letterFxRings.splice(i, 1);
+                        continue;
+                    }
+                    lfxCtx.save();
+                    lfxCtx.globalAlpha = ring.alpha;
+                    lfxCtx.strokeStyle = ring.color;
+                    lfxCtx.lineWidth = ring.lineWidth;
+                    lfxCtx.beginPath();
+                    lfxCtx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+                    lfxCtx.stroke();
+                    lfxCtx.restore();
+                }
+
+                // 3. Update & draw celebratory burst particles
+                const dragPow = dt * 60;
+                for (let i = letterBurstParticles.length - 1; i >= 0; i--) {
+                    const p = letterBurstParticles[i];
+                    p.life += dt;
+                    if (p.life >= p.maxLife) {
+                        letterBurstParticles.splice(i, 1);
+                        continue;
+                    }
+                    const d = Math.pow(p.drag, dragPow);
+                    p.vx *= d;
+                    p.vy = p.vy * d + p.gravity * dt;
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.rot += p.vRot * dt;
+
+                    const progress = p.life / p.maxLife;
+                    const fadeIn = Math.min(1, p.life / 0.08);
+                    const fadeOut = progress > 0.55 ? 1 - (progress - 0.55) / 0.45 : 1;
+                    const twinkle = p.kind === 'sparkle'
+                        ? (0.68 + 0.32 * Math.sin(p.life * 14 + p.twinklePhase))
+                        : 1;
+                    const alpha = Math.max(0, fadeIn * fadeOut * twinkle);
+                    const popScale = p.life < 0.14 ? (0.55 + (p.life / 0.14) * 0.55) : 1;
+
+                    if (p.kind === 'heart') drawFxHeart(lfxCtx, p.x, p.y, p.size * popScale, p.rot, p.color, alpha);
+                    else if (p.kind === 'sparkle') drawFxSparkle(lfxCtx, p.x, p.y, p.size * popScale, p.rot, p.color, alpha);
+                    else drawFxOrb(lfxCtx, p.x, p.y, p.size * popScale, p.color, alpha);
+                }
+
+                letterFxFrameId = requestAnimationFrame(tick);
+            };
+            letterFxFrameId = requestAnimationFrame(tick);
+        }
+
+        function stopLetterFxLoop() {
+            cancelAnimationFrame(letterFxFrameId);
+            letterFxFrameId = null;
+            letterBurstParticles = [];
+            letterAmbientParticles = [];
+            letterFxRings = [];
+            lfxCtx.clearRect(0, 0, letterFxW, letterFxH);
+        }
+
+        window.addEventListener('resize', () => {
+            if (letterOverlay.classList.contains('active')) resizeLetterFxCanvas();
+        });
 
         function openLetterModal() {
             clearTimeout(letterTimer1);
@@ -4183,15 +4578,18 @@
             letterOverlay.classList.remove('opening', 'opened');
             letterOverlay.classList.add('active');
             letterOverlay.setAttribute('aria-hidden', 'false');
+            startLetterFxLoop();
 
-            // Stage 1: Pop wax seal & flip envelope flap open
+            // Stage 1: Pop wax seal, burst hearts & sparkles, and flip envelope flap open
             letterTimer1 = setTimeout(() => {
                 letterOverlay.classList.add('opening');
+                spawnLetterSealBurst();
             }, 180);
 
-            // Stage 2: Smoothly reveal full stationery letter paper
+            // Stage 2: Smoothly reveal full stationery letter paper with halo sparkle burst
             letterTimer2 = setTimeout(() => {
                 letterOverlay.classList.add('opened');
+                spawnLetterPaperHaloBurst();
             }, 920);
         }
 
@@ -4200,6 +4598,7 @@
             clearTimeout(letterTimer2);
             letterOverlay.classList.remove('active', 'opening', 'opened');
             letterOverlay.setAttribute('aria-hidden', 'true');
+            stopLetterFxLoop();
         }
 
         openLetterBtn.addEventListener('click', openLetterModal);
