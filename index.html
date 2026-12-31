@@ -624,6 +624,93 @@
         .slide-btn:hover { background: #ffffff; transform: translateY(-2px); box-shadow: 0 8px 16px rgba(15, 23, 42, 0.12); }
         .slide-btn.menu-btn { background: linear-gradient(135deg, #1e293b, #334155); color: #ffffff; border-color: transparent; }
         .slide-btn.paused { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+
+        /* --- Floating BGM Controller --- */
+        .bgm-widget {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 45;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.84);
+            backdrop-filter: blur(12px);
+            padding: 5px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.96);
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.1);
+            transition: all 0.25s ease;
+        }
+
+        .bgm-btn {
+            border: none;
+            background: transparent;
+            color: #334155;
+            font-family: 'Patrick Hand', 'Gaegu', 'Yomogi', cursive;
+            font-size: 0.98rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .bgm-btn:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: #4f46e5;
+        }
+
+        .bgm-btn.playing {
+            background: linear-gradient(135deg, #6366f1, #ec4899);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.32);
+        }
+
+        .bgm-mode-btn {
+            border: none;
+            background: rgba(241, 245, 249, 0.9);
+            color: #475569;
+            font-family: 'Patrick Hand', 'Gaegu', 'Yomogi', cursive;
+            font-size: 0.88rem;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .bgm-mode-btn:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .eq-bars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 12px;
+        }
+
+        .eq-bars span {
+            width: 2.5px;
+            height: 4px;
+            border-radius: 2px;
+            background: currentColor;
+            transition: height 0.2s ease;
+        }
+
+        .bgm-btn.playing .eq-bars span:nth-child(1) { animation: eqBounce 0.75s ease-in-out infinite; }
+        .bgm-btn.playing .eq-bars span:nth-child(2) { animation: eqBounce 0.75s ease-in-out 0.2s infinite; }
+        .bgm-btn.playing .eq-bars span:nth-child(3) { animation: eqBounce 0.75s ease-in-out 0.4s infinite; }
+
+        @keyframes eqBounce {
+            0%, 100% { height: 3px; }
+            50% { height: 12px; }
+        }
     </style>
 </head>
 <body>
@@ -642,6 +729,15 @@
         <div class="deco-item text-3xl" style="top: 9%; right: 16%; animation-delay: 0.2s;">✨</div>
         <div class="deco-item text-3xl" style="bottom: 29%; left: 10%; animation-delay: 4.0s;">❄️</div>
         <div class="deco-item text-2xl" style="top: 24%; right: 24%; animation-delay: 1.8s;">✨</div>
+
+        <!-- Floating BGM Music Box / Winter Piano Controller -->
+        <div class="bgm-widget" id="bgmWidget">
+            <button id="bgmToggleBtn" class="bgm-btn" type="button" title="배경음악 켜기/끄기">
+                <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span id="bgmLabel">BGM OFF</span>
+            </button>
+            <button id="bgmModeBtn" class="bgm-mode-btn" type="button" title="악기 변경">✨ 오르골</button>
+        </div>
 
         <!-- Journey Info -->
         <div class="info-panel" id="infoPanel">
@@ -3225,9 +3321,285 @@
             startSnowLoop();
         }
 
+        // --- Web Audio Original Winter Love Story BGM (Royalty-Free, Zero External Files) ---
+        const bgmToggleBtn = document.getElementById('bgmToggleBtn');
+        const bgmLabel = document.getElementById('bgmLabel');
+        const bgmModeBtn = document.getElementById('bgmModeBtn');
+
+        const BGM = (() => {
+            let audioCtx = null;
+            let masterGain = null;
+            let dryBus = null;
+            let delayIn = null;
+            let isPlaying = false;
+            let userMuted = false;
+            let mode = 'musicbox'; // 'musicbox' | 'piano'
+            let stepIdx = 0;
+            let schedulerId = null;
+
+            const STEP_MS = 360; // ~83 BPM warm winter ballad (8th-note steps)
+            const NOTE_MAP = {
+                F2: 87.31, G2: 98.00, A2: 110.00, Bb2: 116.54,
+                C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
+                C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16,
+                C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+            };
+
+            // 16 bars x 8 eighth-note steps = 128 steps (Key of F Major)
+            const BARS = [
+                // A Section — Gentle Winter Morning
+                { chord: ['F3', 'A3', 'C4', 'E4'], mel: [[0,'C5',2], [2,'A4',1], [3,'C5',1], [4,'D5',2], [6,'C5',2]] },
+                { chord: ['E3', 'G3', 'C4', 'G4'], mel: [[0,'G4',2], [2,'A4',1], [3,'G4',1], [4,'E4',4]] },
+                { chord: ['D3', 'F3', 'A3', 'C4'], mel: [[0,'A4',2], [2,'F4',1], [3,'A4',1], [4,'Bb4',2], [6,'A4',2]] },
+                { chord: ['A2', 'E3', 'A3', 'C4'], mel: [[0,'G4',3], [3,'F4',1], [4,'E4',4]] },
+                { chord: ['Bb2', 'F3', 'A3', 'D4'], mel: [[0,'D5',2], [2,'C5',1], [3,'Bb4',1], [4,'A4',2], [6,'G4',2]] },
+                { chord: ['A2', 'E3', 'C4', 'F4'], mel: [[0,'A4',2], [2,'C5',2], [4,'F4',4]] },
+                { chord: ['G2', 'D3', 'G3', 'Bb3'], mel: [[0,'G4',2], [2,'A4',1], [3,'Bb4',1], [4,'C5',2], [6,'D5',2]] },
+                { chord: ['C3', 'G3', 'Bb3', 'E4'], mel: [[0,'C5',6]] },
+                // B Section — Warm Romantic Memories
+                { chord: ['Bb2', 'F3', 'A3', 'D4'], mel: [[0,'F5',2], [2,'E5',1], [3,'D5',1], [4,'C5',2], [6,'D5',2]] },
+                { chord: ['C3', 'G3', 'Bb3', 'E4'], mel: [[0,'E5',2], [2,'D5',1], [3,'C5',1], [4,'G4',4]] },
+                { chord: ['A2', 'E3', 'A3', 'C4'], mel: [[0,'E5',2], [2,'D5',1], [3,'C5',1], [4,'A4',2], [6,'C5',2]] },
+                { chord: ['D3', 'F3', 'A3', 'C4'], mel: [[0,'D5',3], [3,'C5',1], [4,'A4',4]] },
+                { chord: ['G2', 'D3', 'G3', 'Bb3'], mel: [[0,'Bb4',2], [2,'A4',1], [3,'G4',1], [4,'A4',2], [6,'Bb4',2]] },
+                { chord: ['C3', 'G3', 'Bb3', 'E4'], mel: [[0,'C5',2], [2,'D5',2], [4,'E5',4]] },
+                { chord: ['Bb2', 'F3', 'C4', 'E4'], mel: [[0,'D5',2], [2,'C5',1], [3,'Bb4',1], [4,'A4',2], [6,'G4',2]] },
+                { chord: ['F2', 'C3', 'F3', 'A3', 'C4'], mel: [[0,'F4',2], [2,'A4',2], [4,'C5',4]] }
+            ];
+
+            function ensureContext() {
+                if (audioCtx) return;
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                audioCtx = new Ctx();
+
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.0001;
+                masterGain.connect(audioCtx.destination);
+
+                dryBus = audioCtx.createGain();
+                dryBus.gain.value = 0.82;
+                dryBus.connect(masterGain);
+
+                // Warm stereo-like echo reverb tail
+                delayIn = audioCtx.createGain();
+                delayIn.gain.value = 0.34;
+                const delayA = audioCtx.createDelay(1.0);
+                delayA.delayTime.value = 0.34;
+                const delayB = audioCtx.createDelay(1.0);
+                delayB.delayTime.value = 0.51;
+                const dampFilter = audioCtx.createBiquadFilter();
+                dampFilter.type = 'lowpass';
+                dampFilter.frequency.value = 1800;
+                const fbGain = audioCtx.createGain();
+                fbGain.gain.value = 0.3;
+
+                delayIn.connect(delayA);
+                delayA.connect(dampFilter);
+                dampFilter.connect(masterGain);
+                dampFilter.connect(delayB);
+                delayB.connect(fbGain);
+                fbGain.connect(delayA);
+                delayB.connect(masterGain);
+            }
+
+            function playMelodyNote(freq, durSec, time, velocity = 0.17) {
+                if (!audioCtx || !freq) return;
+                const env = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+
+                if (mode === 'musicbox') {
+                    // Crystalline warm music box / celesta
+                    filter.frequency.value = 3400;
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const osc2Gain = audioCtx.createGain();
+                    osc1.type = 'sine';
+                    osc2.type = 'sine';
+                    osc1.frequency.setValueAtTime(freq, time);
+                    osc2.frequency.setValueAtTime(freq * 2, time);
+                    osc2Gain.gain.value = 0.22;
+
+                    osc1.connect(filter);
+                    osc2.connect(osc2Gain);
+                    osc2Gain.connect(filter);
+
+                    env.gain.setValueAtTime(0.0001, time);
+                    env.gain.linearRampToValueAtTime(velocity, time + 0.012);
+                    env.gain.exponentialRampToValueAtTime(0.0008, time + Math.max(1.5, durSec * 2.1));
+
+                    filter.connect(env);
+                    env.connect(dryBus);
+                    env.connect(delayIn);
+
+                    const stopAt = time + Math.max(1.6, durSec * 2.2);
+                    osc1.start(time); osc2.start(time);
+                    osc1.stop(stopAt); osc2.stop(stopAt);
+                } else {
+                    // Warm felt winter piano
+                    filter.frequency.setValueAtTime(1750, time);
+                    filter.frequency.exponentialRampToValueAtTime(620, time + Math.max(1.2, durSec * 1.8));
+                    const osc1 = audioCtx.createOscillator();
+                    const osc2 = audioCtx.createOscillator();
+                    const osc2Gain = audioCtx.createGain();
+                    osc1.type = 'triangle';
+                    osc2.type = 'sine';
+                    osc1.frequency.setValueAtTime(freq, time);
+                    osc2.frequency.setValueAtTime(freq * 1.0018, time);
+                    osc2Gain.gain.value = 0.55;
+
+                    osc1.connect(filter);
+                    osc2.connect(osc2Gain);
+                    osc2Gain.connect(filter);
+
+                    env.gain.setValueAtTime(0.0001, time);
+                    env.gain.linearRampToValueAtTime(velocity * 1.05, time + 0.025);
+                    env.gain.exponentialRampToValueAtTime(0.0008, time + Math.max(1.7, durSec * 2.2));
+
+                    filter.connect(env);
+                    env.connect(dryBus);
+                    env.connect(delayIn);
+
+                    const stopAt = time + Math.max(1.8, durSec * 2.3);
+                    osc1.start(time); osc2.start(time);
+                    osc1.stop(stopAt); osc2.stop(stopAt);
+                }
+            }
+
+            function playChordArpeggio(notes, time) {
+                if (!audioCtx) return;
+                notes.forEach((n, i) => {
+                    const freq = NOTE_MAP[n];
+                    if (!freq) return;
+                    const t = time + i * 0.055;
+                    const osc = audioCtx.createOscillator();
+                    const filter = audioCtx.createBiquadFilter();
+                    const env = audioCtx.createGain();
+
+                    osc.type = mode === 'musicbox' ? 'sine' : 'triangle';
+                    osc.frequency.setValueAtTime(freq, t);
+                    filter.type = 'lowpass';
+                    filter.frequency.value = mode === 'musicbox' ? 1200 : 920;
+
+                    const peak = mode === 'musicbox' ? 0.052 : 0.068;
+                    env.gain.setValueAtTime(0.0001, t);
+                    env.gain.linearRampToValueAtTime(peak, t + 0.06);
+                    env.gain.exponentialRampToValueAtTime(0.0006, t + 2.8);
+
+                    osc.connect(filter);
+                    filter.connect(env);
+                    env.connect(dryBus);
+                    env.connect(delayIn);
+
+                    osc.start(t);
+                    osc.stop(t + 2.9);
+                });
+            }
+
+            function tickStep() {
+                if (!isPlaying || !audioCtx) return;
+                const barIdx = Math.floor(stepIdx / 8) % BARS.length;
+                const beatInBar = stepIdx % 8;
+                const bar = BARS[barIdx];
+                const now = audioCtx.currentTime + 0.03;
+
+                if (beatInBar === 0) {
+                    playChordArpeggio(bar.chord, now);
+                } else if (beatInBar === 4 && bar.chord.length >= 3) {
+                    // Gentle mid-bar accompaniment shimmer
+                    playChordArpeggio(bar.chord.slice(1, 3), now);
+                }
+
+                bar.mel.forEach(([s, noteName, durSteps]) => {
+                    if (s === beatInBar) {
+                        const freq = NOTE_MAP[noteName];
+                        playMelodyNote(freq, (durSteps * STEP_MS) / 1000, now, 0.165);
+                    }
+                });
+
+                stepIdx = (stepIdx + 1) % (BARS.length * 8);
+            }
+
+            function updateUI() {
+                if (isPlaying) {
+                    bgmToggleBtn.classList.add('playing');
+                    bgmLabel.innerText = 'BGM ON';
+                } else {
+                    bgmToggleBtn.classList.remove('playing');
+                    bgmLabel.innerText = 'BGM OFF';
+                }
+                bgmModeBtn.innerText = mode === 'musicbox' ? '✨ 오르골' : '🎹 피아노';
+            }
+
+            function start() {
+                ensureContext();
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                if (isPlaying) return;
+                isPlaying = true;
+                userMuted = false;
+
+                const now = audioCtx.currentTime;
+                masterGain.gain.cancelScheduledValues(now);
+                masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+                masterGain.gain.linearRampToValueAtTime(0.45, now + 0.65);
+
+                tickStep();
+                schedulerId = setInterval(tickStep, STEP_MS);
+                updateUI();
+            }
+
+            function stop(explicitByUser = false) {
+                if (explicitByUser) userMuted = true;
+                isPlaying = false;
+                clearInterval(schedulerId);
+                schedulerId = null;
+                if (audioCtx && masterGain) {
+                    const now = audioCtx.currentTime;
+                    masterGain.gain.cancelScheduledValues(now);
+                    masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+                    masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+                }
+                updateUI();
+            }
+
+            function toggle() {
+                if (isPlaying) stop(true);
+                else start();
+            }
+
+            function toggleMode() {
+                mode = mode === 'musicbox' ? 'piano' : 'musicbox';
+                updateUI();
+                if (!isPlaying && !userMuted) start();
+            }
+
+            function tryAutoStart() {
+                if (!isPlaying && !userMuted) start();
+            }
+
+            updateUI();
+            return { start, stop, toggle, toggleMode, tryAutoStart };
+        })();
+
+        bgmToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            BGM.toggle();
+        });
+        bgmModeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            BGM.toggleMode();
+        });
+
         // --- Event Listeners ---
         document.querySelectorAll('[data-journey]').forEach((btn) => {
-            btn.addEventListener('click', () => startJourney(btn.dataset.journey));
+            btn.addEventListener('click', () => {
+                BGM.tryAutoStart();
+                startJourney(btn.dataset.journey);
+            });
         });
 
         skipToPhotosBtn.addEventListener('click', () => {
