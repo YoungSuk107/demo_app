@@ -31,6 +31,7 @@
         #canvas-container {
             width: 100vw;
             height: 100vh;
+            height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -153,8 +154,13 @@
             color: #0f172a;
             margin-bottom: 0.25rem;
             line-height: 1.18;
+            word-break: keep-all;
             text-shadow: 0 4px 14px rgba(255, 255, 255, 0.85);
             transition: all 0.4s ease;
+        }
+
+        .mobile-br {
+            display: none;
         }
 
         .stage-desc {
@@ -711,6 +717,258 @@
             0%, 100% { height: 3px; }
             50% { height: 12px; }
         }
+
+        /* --- Mobile Responsive Optimization (iPhone / Android) --- */
+        @media (max-width: 768px) {
+            .mobile-br {
+                display: inline;
+            }
+
+            .bgm-widget {
+                top: max(10px, env(safe-area-inset-top, 10px));
+                right: 10px;
+                padding: 4px 6px;
+                gap: 4px;
+            }
+
+            .bgm-btn {
+                font-size: 0.82rem;
+                padding: 3px 8px;
+                gap: 5px;
+            }
+
+            .bgm-mode-btn {
+                font-size: 0.78rem;
+                padding: 3px 7px;
+            }
+
+            .deco-item {
+                opacity: 0.45;
+            }
+
+            /* Menu mode: Clean non-overlapping vertical scroll flow */
+            #canvas-container.menu-mode {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: flex-start;
+                overflow-y: auto;
+                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+                padding: calc(52px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px)) 14px;
+                gap: 12px;
+            }
+
+            #canvas-container.menu-mode canvas {
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+            }
+
+            #canvas-container.menu-mode .info-panel {
+                position: relative;
+                top: auto;
+                left: auto;
+                transform: none;
+                width: 100%;
+                max-width: 100%;
+                transition: opacity 0.35s ease;
+            }
+
+            #canvas-container.menu-mode .story-eyebrow {
+                font-size: 0.86rem;
+                padding: 3px 12px;
+                margin-bottom: 4px;
+            }
+
+            #canvas-container.menu-mode .stage-title {
+                font-size: clamp(1.5rem, 6.4vw, 2.05rem);
+                margin-bottom: 0;
+            }
+
+            #canvas-container.menu-mode .stage-desc {
+                display: none;
+            }
+
+            #canvas-container.menu-mode .journey-hud {
+                display: none;
+            }
+
+            #canvas-container.menu-mode #mainImageContainer {
+                position: relative;
+                top: auto;
+                left: auto;
+                transform: none;
+                width: 100%;
+                display: flex;
+                justify-content: center;
+                margin: 2px 0;
+                transition: opacity 0.35s ease;
+            }
+
+            #canvas-container:not(.menu-mode) #mainImageContainer.hidden-photo {
+                display: none;
+            }
+
+            .main-photo-frame {
+                width: min(92vw, 400px);
+                padding: 8px 8px 10px 8px;
+                border-radius: 20px;
+                animation: none;
+            }
+
+            .main-photo-tape {
+                width: 68px;
+                height: 18px;
+                top: -9px;
+            }
+
+            .main-photo-frame img {
+                width: 100%;
+                height: auto;
+                max-height: 30dvh;
+                max-width: 100%;
+                border-radius: 13px;
+                object-fit: cover;
+            }
+
+            #canvas-container.menu-mode .controls {
+                position: relative;
+                bottom: auto;
+                left: auto;
+                transform: none;
+                width: 100%;
+                max-width: 440px;
+                gap: 0.65rem;
+            }
+
+            .year-sections {
+                width: 100%;
+                gap: 10px;
+            }
+
+            .year-row,
+            .year-row.row-2026 {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                padding: 11px 12px 12px 12px;
+                border-radius: 22px;
+            }
+
+            .year-badge,
+            .year-badge.badge-2026 {
+                grid-column: 1 / -1;
+                justify-self: center;
+                margin-bottom: 2px;
+                font-size: 0.92rem;
+                padding: 3px 14px;
+            }
+
+            .year-row .btn,
+            .row-2026 .btn {
+                width: 100%;
+                justify-content: center;
+                padding: 8px 10px;
+                font-size: 0.96rem;
+                gap: 5px;
+                white-space: nowrap;
+            }
+
+            /* Center the 5th button cleanly in the 2025 2-column grid */
+            .year-row:not(.row-2026) .btn:last-child {
+                grid-column: 1 / -1;
+                width: 58%;
+                justify-self: center;
+            }
+
+            .photo-count-pill {
+                font-size: 0.74rem;
+                padding: 1px 6px;
+            }
+
+            /* Active Journey Animation mode on mobile */
+            #canvas-container:not(.menu-mode) .info-panel {
+                top: calc(52px + env(safe-area-inset-top, 0px));
+                width: 94%;
+            }
+
+            #canvas-container:not(.menu-mode) .story-eyebrow {
+                font-size: 0.84rem;
+                padding: 3px 12px;
+                margin-bottom: 4px;
+            }
+
+            #canvas-container:not(.menu-mode) .stage-title {
+                font-size: clamp(1.4rem, 5.8vw, 1.95rem);
+            }
+
+            #canvas-container:not(.menu-mode) .stage-desc {
+                font-size: clamp(0.9rem, 3.6vw, 1.08rem);
+                min-height: 1.3em;
+            }
+
+            #canvas-container:not(.menu-mode) .journey-hud {
+                font-size: 0.82rem;
+                padding: 4px 12px;
+                gap: 6px;
+                margin-top: 6px;
+            }
+
+            #canvas-container:not(.menu-mode) .hud-bar-track {
+                width: 52px;
+            }
+
+            #canvas-container:not(.menu-mode) .controls {
+                bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+            }
+
+            .btn-secondary {
+                padding: 7px 14px;
+                font-size: 0.92rem;
+            }
+
+            /* Polaroid Slideshow Overlay on mobile */
+            #photoOverlay {
+                padding: calc(54px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px)) 12px;
+                gap: 0.6rem;
+            }
+
+            .slideshow-meta {
+                font-size: 0.96rem;
+                padding: 5px 14px;
+            }
+
+            .polaroid {
+                width: 92vw;
+                padding: 12px 12px 16px 12px;
+            }
+
+            .polaroid-tape {
+                width: 72px;
+                height: 18px;
+                top: -9px;
+            }
+
+            .polaroid img {
+                max-height: 48dvh;
+            }
+
+            .polaroid-caption {
+                font-size: clamp(1.18rem, 4.6vw, 1.5rem);
+                margin-top: 10px;
+                text-wrap: balance;
+            }
+
+            .slide-progress-track {
+                margin-top: 10px;
+            }
+
+            .slide-btn {
+                padding: 7px 12px;
+                font-size: 0.92rem;
+            }
+        }
     </style>
 </head>
 <body>
@@ -742,7 +1000,7 @@
         <!-- Journey Info -->
         <div class="info-panel" id="infoPanel">
             <div class="story-eyebrow" id="storyEyebrow">✨ 2025 – 2026 Our Memories ✨</div>
-            <div class="stage-title" id="stageTitle">リサ & ヨンソク ラブストーリー</div>
+            <div class="stage-title" id="stageTitle">リサ &amp; ヨンソク<br class="mobile-br"> ラブストーリー</div>
             <div class="stage-desc" id="stageDesc"></div>
             <div class="journey-hud" id="journeyHud">
                 <span class="hud-clock" id="hudClock">⏱ 1h</span>
@@ -824,6 +1082,7 @@
     </div>
 
     <script>
+        const canvasContainer = document.getElementById('canvas-container');
         const canvas = document.getElementById('timelineCanvas');
         const ctx = canvas.getContext('2d');
         const storyEyebrow = document.getElementById('storyEyebrow');
@@ -2525,19 +2784,19 @@
         }
 
         function drawSegmentDuration(p0, p1, geom, durationMin, vehicleType, state, activeColor) {
+            const isMobile = width < 640;
             const text = formatApproxHours(durationMin);
             const midPt = evalSegmentPoint(p0, p1, geom, 0.5);
             const x = midPt.x;
             let y = midPt.y;
 
             if (vehicleType === 'plane') {
-                y = midPt.y + 18;
+                y = midPt.y + (isMobile ? 14 : 18);
             } else if (vehicleType === 'boat') {
-                y = midPt.y + 22;
+                y = midPt.y + (isMobile ? 18 : 22);
             } else if (geom.isCurve) {
-                y = midPt.y + 18;
+                y = midPt.y + (isMobile ? 14 : 18);
             } else {
-                // Directly centered right on the track edge
                 y = midPt.y;
             }
 
@@ -2545,12 +2804,12 @@
             const isPassed = state === 'passed';
 
             ctx.save();
-            ctx.font = isActive
-                ? '700 13px Patrick Hand, Gaegu, Yomogi, sans-serif'
-                : '700 12px Patrick Hand, Gaegu, Yomogi, sans-serif';
+            ctx.font = isMobile
+                ? (isActive ? '700 11px Patrick Hand, Gaegu, Yomogi, sans-serif' : '700 10px Patrick Hand, Gaegu, Yomogi, sans-serif')
+                : (isActive ? '700 13px Patrick Hand, Gaegu, Yomogi, sans-serif' : '700 12px Patrick Hand, Gaegu, Yomogi, sans-serif');
             const tw = ctx.measureText(text).width;
-            const pw = tw + 14;
-            const ph = 20;
+            const pw = tw + (isMobile ? 10 : 14);
+            const ph = isMobile ? 17 : 20;
 
             ctx.fillStyle = isActive
                 ? activeColor
@@ -2560,14 +2819,14 @@
                 ctx.shadowColor = activeColor;
             }
             ctx.beginPath();
-            ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 10);
+            ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, ph / 2);
             ctx.fill();
             ctx.shadowBlur = 0;
 
             ctx.strokeStyle = isActive
                 ? '#ffffff'
                 : (isPassed ? activeColor : 'rgba(148, 163, 184, 0.55)');
-            ctx.lineWidth = isActive ? 1.8 : 1.2;
+            ctx.lineWidth = isActive ? 1.6 : 1.1;
             ctx.stroke();
 
             ctx.fillStyle = isActive ? '#ffffff' : (isPassed ? activeColor : '#64748b');
@@ -2577,69 +2836,75 @@
             ctx.restore();
         }
 
-        function drawStation(x, y, station, isActive, isPassed, activeColor, labelAbove = false) {
+        function drawStation(x, y, station, isActive, isPassed, activeColor, labelAbove = false, compactMode = false) {
+            const isMobile = width < 640;
             ctx.save();
 
             // Pulsing halo ring on active station
             if (isActive) {
                 const pulse = (Math.sin(animTick * 0.12) + 1) * 0.5;
                 ctx.beginPath();
-                ctx.arc(x, y, 16 + pulse * 10, 0, Math.PI * 2);
+                ctx.arc(x, y, (isMobile ? 12 : 16) + pulse * (isMobile ? 7 : 10), 0, Math.PI * 2);
                 ctx.strokeStyle = activeColor;
                 ctx.globalAlpha = 0.4 * (1 - pulse * 0.6);
-                ctx.lineWidth = 2.5;
+                ctx.lineWidth = 2.2;
                 ctx.stroke();
                 ctx.globalAlpha = 1;
             }
 
             // Node circle
+            const nodeR = isActive ? (isMobile ? 9 : 11.5) : (isMobile ? 6 : 7.5);
             ctx.beginPath();
-            ctx.arc(x, y, isActive ? 11.5 : 7.5, 0, Math.PI * 2);
+            ctx.arc(x, y, nodeR, 0, Math.PI * 2);
             ctx.fillStyle = isActive || isPassed ? activeColor : '#ffffff';
             if (isActive) {
-                ctx.shadowBlur = 18;
+                ctx.shadowBlur = 16;
                 ctx.shadowColor = activeColor;
             }
             ctx.fill();
             ctx.shadowBlur = 0;
 
             ctx.strokeStyle = isActive || isPassed ? '#ffffff' : '#94a3b8';
-            ctx.lineWidth = 3;
+            ctx.lineWidth = isMobile ? 2.5 : 3;
             ctx.stroke();
 
-            // Clean single-line frosted station pill (no exact clock time on nodes)
-            const fullLabel = station.icon ? `${station.icon} ${station.name}` : station.name;
-            ctx.font = isActive
-                ? '700 15px Patrick Hand, Gaegu, Yomogi, sans-serif'
-                : '700 14px Patrick Hand, Gaegu, Yomogi, sans-serif';
+            // Compact frosted pill label (omits emoji on crowded narrow mobile routes for crisp spacing)
+            const hideIcon = isMobile && compactMode;
+            const fullLabel = (!hideIcon && station.icon) ? `${station.icon} ${station.name}` : station.name;
+            ctx.font = isMobile
+                ? (isActive ? '700 12.5px Patrick Hand, Gaegu, Yomogi, sans-serif' : '700 11.5px Patrick Hand, Gaegu, Yomogi, sans-serif')
+                : (isActive ? '700 15px Patrick Hand, Gaegu, Yomogi, sans-serif' : '700 14px Patrick Hand, Gaegu, Yomogi, sans-serif');
             const textWidth = ctx.measureText(fullLabel).width;
-            const pillW = textWidth + 22;
-            const pillH = 28;
-            const pillX = x - pillW / 2;
-            const pillY = labelAbove ? (y - 56) : (y + 20);
+            const pillW = textWidth + (isMobile ? 12 : 22);
+            const pillH = isMobile ? 23 : 28;
+            // Clamp pill cleanly within viewport edges on narrow phones
+            const pillX = Math.max(6, Math.min(width - pillW - 6, x - pillW / 2));
+            const pillY = labelAbove ? (y - (isMobile ? 48 : 56)) : (y + (isMobile ? 16 : 20));
 
-            ctx.fillStyle = isActive ? 'rgba(255, 255, 255, 0.96)' : 'rgba(255, 255, 255, 0.84)';
+            ctx.fillStyle = isActive ? 'rgba(255, 255, 255, 0.96)' : 'rgba(255, 255, 255, 0.86)';
             ctx.beginPath();
-            ctx.roundRect(pillX, pillY, pillW, pillH, 14);
+            ctx.roundRect(pillX, pillY, pillW, pillH, pillH / 2);
             ctx.fill();
 
             if (isActive) {
                 ctx.strokeStyle = activeColor;
-                ctx.lineWidth = 1.8;
+                ctx.lineWidth = 1.6;
                 ctx.stroke();
             }
 
             ctx.fillStyle = isActive ? '#0f172a' : (isPassed ? '#334155' : '#64748b');
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(fullLabel, x, pillY + pillH / 2 + 1);
+            ctx.fillText(fullLabel, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
             ctx.restore();
         }
 
         function drawVehicle(x, y, angle, type, stripeColor) {
+            const vScale = width < 640 ? 0.78 : 1;
             ctx.save();
             ctx.translate(x, y);
             ctx.rotate(angle);
+            ctx.scale(vScale, vScale);
             ctx.shadowBlur = 14;
             ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
 
@@ -2819,7 +3084,8 @@
             ctx.clearRect(0, 0, width, height);
             drawScenery(journey);
 
-            const centerY = height * 0.56;
+            const isMobile = width < 640;
+            const centerY = isMobile ? height * 0.59 : height * 0.56;
             const activeColor = journey.color;
             const activeColorEnd = journey.colorEnd || activeColor;
             const stripeColor = journey.trainStripe || activeColor;
@@ -2853,11 +3119,13 @@
                     drawSegmentDuration(pts[i], pts[i + 1], geoms[i], durations[i], journey.vehicles[i], segState, activeColor);
                 }
 
-                // 3. Draw stations (clean name badges, no exact times)
+                // 3. Draw stations (stagger above/below on narrow mobile routes with 4+ stations to prevent overlap)
+                const compactMobile = isMobile && stations.length >= 5;
                 stations.forEach((st, idx) => {
                     const isActive = (currentStage - 1) === idx || (currentStage > maxStage && idx === stations.length - 1);
                     const isPassed = (currentStage - 1) > idx || currentStage > maxStage;
-                    drawStation(pts[idx].x, pts[idx].y, st, isActive, isPassed, activeColor, false);
+                    const staggerAbove = isMobile && stations.length >= 4 && (idx % 2 === 1);
+                    drawStation(pts[idx].x, pts[idx].y, st, isActive, isPassed, activeColor, staggerAbove, compactMobile);
                 });
 
                 // 4. Draw moving vehicle + trail particles
@@ -2936,6 +3204,7 @@
                     }
 
                     // Draw non-shared stations (no exact clock times)
+                    const compactDual = isMobile && stations.length >= 4;
                     stations.forEach((st, idx) => {
                         if (st.shared) {
                             sharedDest = { st, pt: pts[idx] };
@@ -2943,7 +3212,7 @@
                         }
                         const isPassed = currentStage > maxStage || (activeSegIdx !== -1 && idx <= activeSegIdx) || (idx < pathMaxStage && rawTime >= spans[idx][1]);
                         const isActive = currentStage <= maxStage && idx === activeSegIdx;
-                        drawStation(pts[idx].x, pts[idx].y, st, isActive, isPassed, activeColor, pathIdx === 0);
+                        drawStation(pts[idx].x, pts[idx].y, st, isActive, isPassed, activeColor, pathIdx === 0, compactDual);
                     });
 
                     // Queue vehicle draw
@@ -3018,7 +3287,7 @@
                 if (currentStage <= maxStage) {
                     animationFrame = requestAnimationFrame(animateJourney);
                 } else {
-                    const centerY = height * 0.56;
+                    const centerY = width < 640 ? height * 0.59 : height * 0.56;
                     let destX;
                     if (journey.isDual) {
                         const lastSt = journey.paths[0].stations[journey.paths[0].stations.length - 1];
@@ -3278,6 +3547,8 @@
             shockwaves = [];
             ctx.clearRect(0, 0, width, height);
 
+            canvasContainer.classList.remove('menu-mode');
+            canvasContainer.scrollTop = 0;
             mainImageContainer.classList.add('hidden-photo');
             currentJourneyKey = key;
             applyThemeColor(journey);
@@ -3306,9 +3577,10 @@
             progress = 0;
             applyThemeColor(null);
             journeyHud.classList.remove('visible');
+            canvasContainer.classList.add('menu-mode');
 
             storyEyebrow.innerText = '✨ 2025 – 2026 Our Memories ✨';
-            stageTitle.innerText = "リサ & ヨンソク ラブストーリー";
+            stageTitle.innerHTML = 'リサ &amp; ヨンソク<br class="mobile-br"> ラブストーリー';
             stageTitle.style.background = 'none';
             stageTitle.style.webkitTextFillColor = 'initial';
             stageTitle.style.color = '#0f172a';
@@ -3618,6 +3890,25 @@
             else if (e.key === ' ') { e.preventDefault(); togglePause(); }
             else if (e.key === 'Escape') resetMenu();
         });
+
+        // Mobile touch swipe navigation on slideshow overlay
+        let touchStartX = 0;
+        let touchStartY = 0;
+        photoOverlay.addEventListener('touchstart', (e) => {
+            if (!isSlideshowActive || e.touches.length !== 1) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        photoOverlay.addEventListener('touchend', (e) => {
+            if (!isSlideshowActive || e.changedTouches.length !== 1) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+                if (dx < 0) goNextPhoto();
+                else goPrevPhoto();
+            }
+        }, { passive: true });
 
         // Initial setup
         resize();
