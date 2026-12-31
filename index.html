@@ -1298,19 +1298,23 @@
                 backdrop: 'linear-gradient(180deg, #fed7aa 0%, #ffedd5 50%, #fecdd3 100%)',
                 trainStripe: '#ea580c',
                 stations: [
-                    { id: 'seoul', name: 'ソウル', icon: '🏙️', x: 0.10 },
-                    { id: 'incheon', name: '仁川', icon: '✈️', x: 0.29 },
-                    { id: 'kansai', name: '関西', icon: '✈️', x: 0.50 },
-                    { id: 'hiroshima', name: '広島', icon: '🚅', x: 0.72 },
-                    { id: 'miyajima', name: '宮島', icon: '⛩️', x: 0.90 }
+                    { id: 'seoul', name: 'ソウル', icon: '🏙️', x: 0.07 },
+                    { id: 'incheon', name: '仁川', icon: '✈️', x: 0.20 },
+                    { id: 'kansai', name: '関西', icon: '✈️', x: 0.37 },
+                    { id: 'kobe', name: '神戸', icon: '⚓', x: 0.50 },
+                    { id: 'himeji', name: '姫路', icon: '🏯', x: 0.63 },
+                    { id: 'hiroshima', name: '広島', icon: '🚅', x: 0.79 },
+                    { id: 'miyajima', name: '宮島', icon: '⛩️', x: 0.93 }
                 ],
                 startTime: 540, // 09:00
-                durations: [70, 110, 140, 30],
-                vehicles: ['subway', 'plane', 'shinkansen', 'boat'],
+                durations: [70, 110, 30, 40, 60, 30],
+                vehicles: ['subway', 'plane', 'boat', 'train', 'shinkansen', 'boat'],
                 stages: [
                     { title: '空港への地下鉄', desc: 'ソウルから地下鉄で仁川空港へ向かいます 🚇' },
                     { title: '関西へのフライト', desc: '飛行機で関西空港へ飛びます ✈️' },
-                    { title: '広島への新幹線', desc: '新幹線で広島へ駆け抜けます 🚅💨' },
+                    { title: '神戸へのベイシャトル', desc: '関西空港からベイシャトル（船）で神戸へ移動します 🚢🌊' },
+                    { title: '姫路への電車', desc: '神戸から電車で姫路へ向かいます 🚃' },
+                    { title: '広島への新幹線', desc: '姫路から新幹線で広島へ駆け抜けます 🚅💨' },
                     { title: '宮島へのフェリー', desc: '海の上のフェリーで宮島へ渡ります 🚢🌊' },
                     { title: '広島・宮島へようこそ！', desc: '厳島神社の大鳥居が見える宮島に到着しました！ ⛩️✨' }
                 ],
@@ -1335,18 +1339,22 @@
                 backdrop: 'linear-gradient(180deg, #fecaca 0%, #ffedd5 52%, #fef2f2 100%)',
                 trainStripe: '#ef4444',
                 stations: [
-                    { id: 'seoul', name: 'ソウル', icon: '🏙️', x: 0.12 },
-                    { id: 'incheon', name: '仁川', icon: '✈️', x: 0.36 },
-                    { id: 'kansai', name: '関西', icon: '✈️', x: 0.63 },
-                    { id: 'kyoto', name: '京都', icon: '⛩️', x: 0.88 }
+                    { id: 'seoul', name: 'ソウル', icon: '🏙️', x: 0.08 },
+                    { id: 'incheon', name: '仁川', icon: '✈️', x: 0.23 },
+                    { id: 'kansai', name: '関西', icon: '✈️', x: 0.44 },
+                    { id: 'kobe', name: '神戸', icon: '⚓', x: 0.60 },
+                    { id: 'himeji', name: '姫路', icon: '🏯', x: 0.76 },
+                    { id: 'kyoto', name: '京都', icon: '⛩️', x: 0.92 }
                 ],
                 startTime: 540, // 09:00
-                durations: [70, 110, 75],
-                vehicles: ['subway', 'plane', 'train'],
+                durations: [70, 110, 30, 40, 90],
+                vehicles: ['subway', 'plane', 'boat', 'train', 'train'],
                 stages: [
                     { title: '空港への地下鉄', desc: 'ソウルから地下鉄で仁川空港へ向かいます 🚇' },
                     { title: '関西へのフライト', desc: '飛行機で関西国際空港へ飛びます ✈️' },
-                    { title: '京都への電車', desc: '特急はるかで京都へ向かいます 🚃⛩️' },
+                    { title: '神戸へのベイシャトル', desc: '関西空港からベイシャトル（船）で神戸へ移動します 🚢🌊' },
+                    { title: '姫路への電車', desc: '神戸から電車で姫路へ向かいます 🚃' },
+                    { title: '京都への電車', desc: '姫路から電車で京都へ向かいます 🚃⛩️' },
                     { title: '京都へようこそ！', desc: 'ニンテンドーミュージアムと古都・京都に到着しました！ 🎮🍁' }
                 ],
                 photos: [
@@ -3161,7 +3169,7 @@
             const maxStage = getMaxStages(journey);
             if (currentStage === 0 || currentStage > maxStage) return;
 
-            progress += 0.0068;
+            progress += maxStage >= 5 ? 0.0085 : 0.0068;
             if (progress > 1) progress = 1;
             drawTimeline();
 
