@@ -226,11 +226,13 @@
         }
 
         .hud-bar-fill {
-            width: 0%;
+            width: 100%;
             height: 100%;
             border-radius: 99px;
             background: var(--theme-accent);
-            transition: width 0.1s linear;
+            transform-origin: left center;
+            transform: scaleX(0);
+            will-change: transform;
         }
 
         /* --- Main Center Keepsake Photo --- */
@@ -572,10 +574,13 @@
         }
 
         .slide-progress-bar {
-            width: 0%;
+            width: 100%;
             height: 100%;
             border-radius: 99px;
             background: var(--theme-accent);
+            transform-origin: left center;
+            transform: scaleX(0);
+            will-change: transform;
             transition: none;
         }
 
@@ -1620,10 +1625,52 @@
         }
         window.addEventListener('resize', resize);
 
+        // --- Pre-rendered Snow & Crystal Sprites (Zero per-frame shadowBlur -> locked 60fps!) ---
+        const snowDotSprite = (() => {
+            const c = document.createElement('canvas');
+            c.width = 32; c.height = 32;
+            const g = c.getContext('2d');
+            const grad = g.createRadialGradient(16, 16, 2, 16, 16, 15);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.92)');
+            grad.addColorStop(0.75, 'rgba(186, 230, 253, 0.52)');
+            grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, 32, 32);
+            return c;
+        })();
+
+        const snowCrystalSprite = (() => {
+            const c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            const g = c.getContext('2d');
+            g.translate(32, 32);
+            g.strokeStyle = '#ffffff';
+            g.shadowBlur = 10;
+            g.shadowColor = 'rgba(56, 189, 248, 0.65)';
+            g.lineWidth = 3.2;
+            g.lineCap = 'round';
+            const radius = 21;
+            for (let i = 0; i < 6; i++) {
+                g.rotate(Math.PI / 3);
+                g.beginPath();
+                g.moveTo(0, 0);
+                g.lineTo(0, -radius);
+                const b1 = -radius * 0.58;
+                const bl = radius * 0.32;
+                g.moveTo(0, b1);
+                g.lineTo(-bl * 0.72, b1 - bl * 0.72);
+                g.moveTo(0, b1);
+                g.lineTo(bl * 0.72, b1 - bl * 0.72);
+                g.stroke();
+            }
+            return c;
+        })();
+
         // --- Enhanced Depth Snow & Rotating 6-Pointed Snow Crystals ---
         function initSnow() {
             snowflakes = [];
-            const count = width < 640 ? 95 : 155;
+            const count = width < 640 ? 90 : 145;
             for (let i = 0; i < count; i++) {
                 const isCrystal = i % 4 === 0; // 25% detailed rotating snow crystals
                 const layer = Math.random();
@@ -1631,10 +1678,10 @@
                     x: Math.random() * width,
                     y: Math.random() * height,
                     r: isCrystal
-                        ? (Math.random() * 5.5 + 6.5)
-                        : (layer > 0.72 ? (Math.random() * 3.2 + 3.2) : (Math.random() * 2.2 + 1.8)),
+                        ? (Math.random() * 5.5 + 7.5)
+                        : (layer > 0.72 ? (Math.random() * 3.2 + 3.4) : (Math.random() * 2.2 + 2.0)),
                     d: Math.random() * count,
-                    alpha: isCrystal ? (Math.random() * 0.25 + 0.72) : (layer > 0.72 ? 0.92 : (Math.random() * 0.25 + 0.68)),
+                    alpha: isCrystal ? (Math.random() * 0.25 + 0.75) : (layer > 0.72 ? 0.94 : (Math.random() * 0.25 + 0.7)),
                     speed: isCrystal ? (Math.random() * 0.6 + 0.65) : (layer > 0.72 ? 1.5 : (Math.random() * 0.8 + 0.6)),
                     isCrystal,
                     rot: Math.random() * Math.PI * 2,
@@ -1643,51 +1690,24 @@
             }
         }
 
-        function drawSnowCrystal(x, y, radius, rot, alpha) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(rot);
-            ctx.globalAlpha = alpha;
-            ctx.strokeStyle = '#ffffff';
-            ctx.shadowBlur = 8;
-            ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
-            ctx.lineWidth = Math.max(1.2, radius * 0.16);
-            ctx.lineCap = 'round';
-
-            for (let i = 0; i < 6; i++) {
-                ctx.rotate(Math.PI / 3);
-                ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.lineTo(0, -radius);
-                // Side branches on each crystal arm
-                const b1 = -radius * 0.58;
-                const bl = radius * 0.3;
-                ctx.moveTo(0, b1);
-                ctx.lineTo(-bl * 0.7, b1 - bl * 0.7);
-                ctx.moveTo(0, b1);
-                ctx.lineTo(bl * 0.7, b1 - bl * 0.7);
-                ctx.stroke();
-            }
-            ctx.restore();
-        }
-
         function drawSnow() {
             ctx.clearRect(0, 0, width, height);
             for (let i = 0; i < snowflakes.length; i++) {
                 const p = snowflakes[i];
+                ctx.globalAlpha = p.alpha;
                 if (p.isCrystal) {
-                    drawSnowCrystal(p.x, p.y, p.r, p.rot, p.alpha);
-                } else {
+                    const size = p.r * 2.8;
                     ctx.save();
-                    ctx.beginPath();
-                    ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
-                    ctx.shadowBlur = 6;
-                    ctx.shadowColor = 'rgba(59, 130, 246, 0.38)';
-                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2, true);
-                    ctx.fill();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.drawImage(snowCrystalSprite, -size / 2, -size / 2, size, size);
                     ctx.restore();
+                } else {
+                    const size = p.r * 3.4;
+                    ctx.drawImage(snowDotSprite, p.x - size / 2, p.y - size / 2, size, size);
                 }
             }
+            ctx.globalAlpha = 1;
             updateSnow();
             snowFrameId = requestAnimationFrame(drawSnow);
         }
@@ -3058,9 +3078,9 @@
         }
 
         function updateJourneyHud(journey, totalPercent) {
-            const pct = Math.round(Math.min(100, Math.max(0, totalPercent * 100)));
+            const clamped = Math.min(1, Math.max(0, totalPercent));
             const lang = journey.lang || 'ko';
-            hudBarFill.style.width = pct + '%';
+            hudBarFill.style.transform = `scaleX(${clamped.toFixed(4)})`;
 
             const maxStage = getMaxStages(journey);
             if (currentStage > maxStage) {
@@ -3435,11 +3455,11 @@
 
         function restartProgressBar(animate) {
             slideProgressBar.style.transition = 'none';
-            slideProgressBar.style.width = '0%';
+            slideProgressBar.style.transform = 'scaleX(0)';
             if (!animate) return;
             void slideProgressBar.offsetWidth;
-            slideProgressBar.style.transition = `width ${SLIDE_DURATION_MS}ms linear`;
-            slideProgressBar.style.width = '100%';
+            slideProgressBar.style.transition = `transform ${SLIDE_DURATION_MS}ms linear`;
+            slideProgressBar.style.transform = 'scaleX(1)';
         }
 
         function startSlideshow() {
