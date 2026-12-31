@@ -95,16 +95,16 @@
         /* --- Background Decorations --- */
         .deco-item {
             position: absolute;
-            opacity: 0.72;
+            opacity: 0.9;
             pointer-events: none;
             z-index: 5;
-            filter: drop-shadow(0 4px 8px rgba(59, 130, 246, 0.18));
+            filter: drop-shadow(0 4px 12px rgba(59, 130, 246, 0.38));
             animation: float 6s ease-in-out infinite;
             transition: opacity 0.5s ease;
         }
 
         .deco-item.dimmed {
-            opacity: 0.25;
+            opacity: 0.38;
         }
 
         .deco-item:nth-child(even) {
@@ -638,7 +638,8 @@
             }
 
             .deco-item {
-                opacity: 0.45;
+                opacity: 0.78;
+                font-size: 2.1rem !important;
             }
 
             /* Menu mode: Clean non-overlapping vertical scroll flow */
@@ -875,13 +876,16 @@
         <div class="ambient-orb orb-3"></div>
 
         <!-- 눈송이 이모티콘 장식 -->
-        <div class="deco-item text-3xl" style="top: 48%; left: 5%; animation-delay: 0.5s;">❄️</div>
-        <div class="deco-item text-3xl" style="top: 38%; right: 5%; animation-delay: 2.5s;">❄️</div>
-        <div class="deco-item text-3xl" style="top: 14%; left: 13%; animation-delay: 1.0s;">❄️</div>
-        <div class="deco-item text-3xl" style="bottom: 30%; right: 9%; animation-delay: 3.5s;">❄️</div>
-        <div class="deco-item text-3xl" style="top: 9%; right: 16%; animation-delay: 0.2s;">✨</div>
-        <div class="deco-item text-3xl" style="bottom: 29%; left: 10%; animation-delay: 4.0s;">❄️</div>
-        <div class="deco-item text-2xl" style="top: 24%; right: 24%; animation-delay: 1.8s;">✨</div>
+        <div class="deco-item text-5xl" style="top: 46%; left: 4%; animation-delay: 0.5s;">❄️</div>
+        <div class="deco-item text-5xl" style="top: 36%; right: 4%; animation-delay: 2.5s;">❄️</div>
+        <div class="deco-item text-4xl" style="top: 12%; left: 11%; animation-delay: 1.0s;">❄️</div>
+        <div class="deco-item text-5xl" style="bottom: 28%; right: 8%; animation-delay: 3.5s;">❄️</div>
+        <div class="deco-item text-4xl" style="top: 8%; right: 14%; animation-delay: 0.2s;">❄️</div>
+        <div class="deco-item text-4xl" style="bottom: 26%; left: 9%; animation-delay: 4.0s;">❄️</div>
+        <div class="deco-item text-3xl" style="top: 22%; right: 22%; animation-delay: 1.8s;">✨</div>
+        <div class="deco-item text-3xl" style="top: 25%; left: 22%; animation-delay: 2.9s;">✨</div>
+        <div class="deco-item text-4xl" style="top: 66%; left: 18%; animation-delay: 1.3s;">❄️</div>
+        <div class="deco-item text-4xl" style="top: 64%; right: 19%; animation-delay: 3.1s;">❄️</div>
 
         <!-- Journey Info -->
         <div class="info-panel" id="infoPanel">
@@ -1616,31 +1620,73 @@
         }
         window.addEventListener('resize', resize);
 
-        // --- Enhanced Depth Snow Functions ---
+        // --- Enhanced Depth Snow & Rotating 6-Pointed Snow Crystals ---
         function initSnow() {
             snowflakes = [];
-            const count = 140;
+            const count = width < 640 ? 95 : 155;
             for (let i = 0; i < count; i++) {
+                const isCrystal = i % 4 === 0; // 25% detailed rotating snow crystals
                 const layer = Math.random();
                 snowflakes.push({
                     x: Math.random() * width,
                     y: Math.random() * height,
-                    r: layer > 0.8 ? (Math.random() * 2.8 + 2.2) : (Math.random() * 2 + 0.8),
+                    r: isCrystal
+                        ? (Math.random() * 5.5 + 6.5)
+                        : (layer > 0.72 ? (Math.random() * 3.2 + 3.2) : (Math.random() * 2.2 + 1.8)),
                     d: Math.random() * count,
-                    alpha: layer > 0.8 ? 0.55 : (Math.random() * 0.45 + 0.45),
-                    speed: layer > 0.8 ? 1.4 : (Math.random() * 0.8 + 0.5)
+                    alpha: isCrystal ? (Math.random() * 0.25 + 0.72) : (layer > 0.72 ? 0.92 : (Math.random() * 0.25 + 0.68)),
+                    speed: isCrystal ? (Math.random() * 0.6 + 0.65) : (layer > 0.72 ? 1.5 : (Math.random() * 0.8 + 0.6)),
+                    isCrystal,
+                    rot: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 0.025
                 });
             }
+        }
+
+        function drawSnowCrystal(x, y, radius, rot, alpha) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rot);
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = '#ffffff';
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
+            ctx.lineWidth = Math.max(1.2, radius * 0.16);
+            ctx.lineCap = 'round';
+
+            for (let i = 0; i < 6; i++) {
+                ctx.rotate(Math.PI / 3);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -radius);
+                // Side branches on each crystal arm
+                const b1 = -radius * 0.58;
+                const bl = radius * 0.3;
+                ctx.moveTo(0, b1);
+                ctx.lineTo(-bl * 0.7, b1 - bl * 0.7);
+                ctx.moveTo(0, b1);
+                ctx.lineTo(bl * 0.7, b1 - bl * 0.7);
+                ctx.stroke();
+            }
+            ctx.restore();
         }
 
         function drawSnow() {
             ctx.clearRect(0, 0, width, height);
             for (let i = 0; i < snowflakes.length; i++) {
                 const p = snowflakes[i];
-                ctx.beginPath();
-                ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2, true);
-                ctx.fill();
+                if (p.isCrystal) {
+                    drawSnowCrystal(p.x, p.y, p.r, p.rot, p.alpha);
+                } else {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                    ctx.shadowBlur = 6;
+                    ctx.shadowColor = 'rgba(59, 130, 246, 0.38)';
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2, true);
+                    ctx.fill();
+                    ctx.restore();
+                }
             }
             updateSnow();
             snowFrameId = requestAnimationFrame(drawSnow);
@@ -1650,11 +1696,12 @@
             snowAngle += 0.008;
             for (let i = 0; i < snowflakes.length; i++) {
                 const p = snowflakes[i];
-                p.y += (Math.cos(snowAngle + p.d) * 0.5 + 1) * p.speed;
-                p.x += Math.sin(snowAngle + p.d * 0.1) * 1.1;
-                if (p.x > width + 8 || p.x < -8 || p.y > height + 8) {
+                p.y += (Math.cos(snowAngle + p.d) * 0.45 + 1) * p.speed;
+                p.x += Math.sin(snowAngle + p.d * 0.1) * 1.15;
+                if (p.isCrystal) p.rot += p.rotSpeed;
+                if (p.x > width + 18 || p.x < -18 || p.y > height + 18) {
                     p.x = Math.random() * width;
-                    p.y = -10;
+                    p.y = -16;
                 }
             }
         }
