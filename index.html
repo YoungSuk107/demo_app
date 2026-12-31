@@ -663,7 +663,7 @@
         <div id="mainImageContainer">
             <div class="main-photo-frame">
                 <div class="main-photo-tape"></div>
-                <img src="https://lh3.googleusercontent.com/d/13IlKF4rhGm9H7gqUXrOoiFKEFfARu5aa" alt="Main Couple Photo">
+                <img src="https://lh3.googleusercontent.com/d/13IlKF4rhGm9H7gqUXrOoiFKEFfARu5aa" alt="Main Couple Photo" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=13IlKF4rhGm9H7gqUXrOoiFKEFfARu5aa&sz=w1600';">
             </div>
         </div>
 
@@ -680,7 +680,7 @@
             <div class="polaroid" id="polaroidFrame">
                 <div class="polaroid-tape"></div>
                 <div class="polaroid-img-wrap">
-                    <img id="photoImg" src="" alt="Memory">
+                    <img id="photoImg" src="" alt="Memory" referrerpolicy="no-referrer">
                 </div>
                 <div class="polaroid-caption" id="photoCaption">Memories</div>
                 <div class="slide-progress-track">
@@ -3055,6 +3055,25 @@
             }, SLIDE_DURATION_MS);
         }
 
+        let renderSeq = 0;
+        const preloadedCache = new Set();
+
+        function getDriveFallbackUrl(url) {
+            const match = url.match(/\/d\/([^/?#]+)/);
+            return match ? `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1600` : null;
+        }
+
+        function preloadJourneyPhotos(journey) {
+            if (!journey || !journey.photos) return;
+            journey.photos.forEach((photo) => {
+                if (preloadedCache.has(photo.url)) return;
+                preloadedCache.add(photo.url);
+                const img = new Image();
+                img.referrerPolicy = 'no-referrer';
+                img.src = photo.url;
+            });
+        }
+
         function renderPhoto(idx, autoAdvance) {
             const photos = JOURNEYS[currentJourneyKey].photos;
             if (!photos || photos.length === 0) {
@@ -3066,14 +3085,40 @@
             clearTimeout(transitionTimer);
             restartProgressBar(false);
 
+            const seq = ++renderSeq;
             const photo = photos[idx];
             polaroidFrame.classList.remove('show');
             updateActiveDot(idx);
 
             transitionTimer = setTimeout(() => {
-                photoImg.onerror = function() {
-                    this.src = "https://placehold.co/600x400/334155/white?text=No+Image+Available";
+                if (seq !== renderSeq || !isSlideshowActive) return;
+
+                let triedFallback = false;
+                let timerStarted = false;
+
+                const onReady = () => {
+                    if (seq !== renderSeq || !isSlideshowActive || timerStarted) return;
+                    timerStarted = true;
+                    if (autoAdvance) {
+                        scheduleNextAutoAdvance();
+                    }
                 };
+
+                photoImg.onload = onReady;
+                photoImg.onerror = function() {
+                    if (seq !== renderSeq) return;
+                    const fallback = getDriveFallbackUrl(photo.url);
+                    if (!triedFallback && fallback) {
+                        triedFallback = true;
+                        this.src = fallback;
+                        return;
+                    }
+                    this.onerror = null;
+                    this.src = "https://placehold.co/600x400/334155/white?text=No+Image+Available";
+                    onReady();
+                };
+
+                photoImg.referrerPolicy = 'no-referrer';
                 photoImg.src = photo.url;
                 photoCaption.innerText = photo.caption;
                 photoCounter.innerText = `${idx + 1} / ${photos.length}`;
@@ -3082,8 +3127,8 @@
                 polaroidFrame.style.transform = `rotate(${rot}deg) scale(1)`;
                 polaroidFrame.classList.add('show');
 
-                if (autoAdvance) {
-                    scheduleNextAutoAdvance();
+                if (photoImg.complete && photoImg.naturalWidth > 0) {
+                    onReady();
                 }
             }, 220);
         }
@@ -3141,6 +3186,7 @@
             currentJourneyKey = key;
             applyThemeColor(journey);
             updateActionButtonsLanguage(journey);
+            preloadJourneyPhotos(journey);
 
             yearSections.style.display = 'none';
             journeyActionRow.style.display = 'flex';
