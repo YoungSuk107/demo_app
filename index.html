@@ -2713,6 +2713,16 @@
                 ctx.strokeStyle = 'rgba(100, 116, 139, 0.42)';
                 ctx.lineWidth = 2.5;
                 ctx.stroke();
+            } else if (vehicleType === 'shinkansen') {
+                // High-speed Shinkansen dual-track guide
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.lineWidth = 11;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+                ctx.lineWidth = 5;
+                ctx.stroke();
             } else {
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
                 ctx.lineWidth = 10;
@@ -2731,8 +2741,13 @@
             ctx.save();
             const steps = geom.isCurve ? Math.max(12, Math.ceil(tEnd * 40)) : 2;
             const grad = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
-            grad.addColorStop(0, color);
-            grad.addColorStop(1, colorEnd || color);
+            if (vehicleType === 'shinkansen') {
+                grad.addColorStop(0, '#0284c7');
+                grad.addColorStop(1, '#38bdf8');
+            } else {
+                grad.addColorStop(0, color);
+                grad.addColorStop(1, colorEnd || color);
+            }
 
             ctx.beginPath();
             for (let i = 0; i <= steps; i++) {
@@ -2745,6 +2760,8 @@
             if (vehicleType === 'plane') {
                 ctx.setLineDash([8, 6]);
                 ctx.lineWidth = 3.5;
+            } else if (vehicleType === 'shinkansen') {
+                ctx.lineWidth = 6.5;
             } else if (vehicleType === 'boat') {
                 ctx.lineWidth = 4;
             } else {
@@ -2753,8 +2770,17 @@
             ctx.lineCap = 'round';
             ctx.strokeStyle = grad;
             ctx.shadowBlur = 14;
-            ctx.shadowColor = color;
+            ctx.shadowColor = vehicleType === 'shinkansen' ? '#0284c7' : color;
             ctx.stroke();
+
+            // Crisp white inner speed rail highlight on Shinkansen tracks
+            if (vehicleType === 'shinkansen') {
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([10, 8]);
+                ctx.stroke();
+            }
             ctx.restore();
         }
 
@@ -2821,8 +2847,9 @@
             ctx.restore();
         }
 
-        function drawStation(x, y, station, isActive, isPassed, activeColor, labelAbove = false, compactMode = false) {
+        function drawStation(x, y, station, isActive, isPassed, activeColor, labelPlacement = 'below', compactMode = false) {
             const isMobile = width < 640;
+            const placement = labelPlacement === true ? 'above' : (labelPlacement === false ? 'below' : labelPlacement);
             ctx.save();
 
             // Pulsing halo ring on active station
@@ -2835,6 +2862,35 @@
                 ctx.lineWidth = 2.2;
                 ctx.stroke();
                 ctx.globalAlpha = 1;
+            }
+
+            // Compact frosted pill label (omits emoji on crowded narrow mobile routes for crisp spacing)
+            const hideIcon = isMobile && compactMode;
+            const fullLabel = (!hideIcon && station.icon) ? `${station.icon} ${station.name}` : station.name;
+            ctx.font = isMobile
+                ? (isActive ? '700 12.5px Patrick Hand, Gaegu, Yomogi, sans-serif' : '700 11.5px Patrick Hand, Gaegu, Yomogi, sans-serif')
+                : (isActive ? '700 15px Patrick Hand, Gaegu, Yomogi, sans-serif' : '700 14px Patrick Hand, Gaegu, Yomogi, sans-serif');
+            const textWidth = ctx.measureText(fullLabel).width;
+            const pillW = textWidth + (isMobile ? 12 : 22);
+            const pillH = isMobile ? 23 : 28;
+            const pillX = Math.max(6, Math.min(width - pillW - 6, x - pillW / 2));
+
+            let pillY;
+            if (placement === 'above') {
+                pillY = y - (isMobile ? 48 : 56);
+            } else if (placement === 'below-low') {
+                pillY = y + (isMobile ? 44 : 48);
+                // Delicate vertical connector stem from station dot down to lower row pill
+                ctx.beginPath();
+                ctx.strokeStyle = isActive || isPassed ? activeColor : 'rgba(148, 163, 184, 0.7)';
+                ctx.lineWidth = 1.4;
+                ctx.setLineDash([2, 2]);
+                ctx.moveTo(x, y + 7);
+                ctx.lineTo(x, pillY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else {
+                pillY = y + (isMobile ? 16 : 20);
             }
 
             // Node circle
@@ -2853,20 +2909,7 @@
             ctx.lineWidth = isMobile ? 2.5 : 3;
             ctx.stroke();
 
-            // Compact frosted pill label (omits emoji on crowded narrow mobile routes for crisp spacing)
-            const hideIcon = isMobile && compactMode;
-            const fullLabel = (!hideIcon && station.icon) ? `${station.icon} ${station.name}` : station.name;
-            ctx.font = isMobile
-                ? (isActive ? '700 12.5px Patrick Hand, Gaegu, Yomogi, sans-serif' : '700 11.5px Patrick Hand, Gaegu, Yomogi, sans-serif')
-                : (isActive ? '700 15px Patrick Hand, Gaegu, Yomogi, sans-serif' : '700 14px Patrick Hand, Gaegu, Yomogi, sans-serif');
-            const textWidth = ctx.measureText(fullLabel).width;
-            const pillW = textWidth + (isMobile ? 12 : 22);
-            const pillH = isMobile ? 23 : 28;
-            // Clamp pill cleanly within viewport edges on narrow phones
-            const pillX = Math.max(6, Math.min(width - pillW - 6, x - pillW / 2));
-            const pillY = labelAbove ? (y - (isMobile ? 48 : 56)) : (y + (isMobile ? 16 : 20));
-
-            ctx.fillStyle = isActive ? 'rgba(255, 255, 255, 0.96)' : 'rgba(255, 255, 255, 0.86)';
+            ctx.fillStyle = isActive ? 'rgba(255, 255, 255, 0.96)' : 'rgba(255, 255, 255, 0.88)';
             ctx.beginPath();
             ctx.roundRect(pillX, pillY, pillW, pillH, pillH / 2);
             ctx.fill();
@@ -2983,34 +3026,73 @@
                 ctx.beginPath(); ctx.arc(-14, 6.5, 3.5, 0, Math.PI * 2); ctx.fill();
                 ctx.beginPath(); ctx.arc(10, 6.5, 3.5, 0, Math.PI * 2); ctx.fill();
             } else if (type === 'shinkansen') {
-                // Sleek N700S Bullet Train
+                // Iconic Unmistakable Long-Nose N700S Shinkansen (crisp outline + bold cobalt-blue racing stripe)
+                // Trailing mini carriage on wider screens for unmistakable bullet-train silhouette
+                if (width >= 480) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#0369a1';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.roundRect(-52, -10, 22, 16, [4, 2, 2, 2]);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-48, -6, 6, 4);
+                    ctx.fillRect(-39, -6, 6, 4);
+                    ctx.fillStyle = '#0284c7';
+                    ctx.fillRect(-52, 0.5, 22, 2.8);
+                    // Coupler between cars
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-30, -5, 3, 9);
+                }
+
+                // Lead aerodynamic duck-bill bullet nose car
                 ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#0369a1';
+                ctx.lineWidth = 1.6;
                 ctx.beginPath();
-                ctx.moveTo(-30, -10);
+                ctx.moveTo(-27, -10);
                 ctx.lineTo(10, -10);
-                ctx.quadraticCurveTo(26, -9, 34, 3);
-                ctx.lineTo(31, 6);
-                ctx.lineTo(-30, 6);
+                ctx.bezierCurveTo(22, -10, 31, -4, 40, 3);
+                ctx.quadraticCurveTo(42, 6, 36, 6);
+                ctx.lineTo(-27, 6);
                 ctx.closePath();
                 ctx.fill();
-                // Front headlight glow
-                ctx.fillStyle = '#fef08a';
-                ctx.beginPath(); ctx.arc(28, 3, 2.2, 0, Math.PI * 2); ctx.fill();
-                // Cockpit windshield
+                ctx.stroke();
+
+                // Bold iconic Tokaido/Sanyo cobalt-blue racing stripes sweeping into the nose
+                ctx.fillStyle = '#0284c7';
+                ctx.beginPath();
+                ctx.moveTo(-26, -0.5);
+                ctx.lineTo(24, -0.5);
+                ctx.lineTo(35, 3.2);
+                ctx.lineTo(-26, 3.2);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(-26, 3.4, 58, 1.8);
+
+                // Sleek wrap-around dark cockpit windshield
                 ctx.fillStyle = '#0f172a';
                 ctx.beginPath();
-                ctx.moveTo(10, -8);
-                ctx.quadraticCurveTo(19, -7, 23, -2);
-                ctx.lineTo(12, -2);
+                ctx.moveTo(9, -8.5);
+                ctx.quadraticCurveTo(19, -8, 25, -2.5);
+                ctx.lineTo(12, -2.5);
                 ctx.closePath();
                 ctx.fill();
+
                 // Passenger windows
-                ctx.fillStyle = '#475569';
-                for (let i = 0; i < 4; i++) { ctx.fillRect(-26 + (i * 8.5), -6, 5.5, 3.8); }
-                // Classic blue Tokaido/Sanyo Shinkansen stripes
-                ctx.fillStyle = '#0284c7';
-                ctx.fillRect(-30, 0, 58, 2.2);
-                ctx.fillRect(-30, 3.2, 60, 1.5);
+                ctx.fillStyle = '#1e293b';
+                for (let i = 0; i < 4; i++) {
+                    ctx.beginPath();
+                    ctx.roundRect(-23 + (i * 8), -7, 5.6, 4.2, 1);
+                    ctx.fill();
+                }
+
+                // Glowing headlight on bullet nose
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath(); ctx.arc(34, 2.2, 2.3, 0, Math.PI * 2); ctx.fill();
             } else if (type === 'plane') {
                 // Crisp passenger jet tilted along flight arc
                 // Top wing
@@ -3181,13 +3263,13 @@
                     drawSegmentDuration(pts[i], pts[i + 1], geoms[i], durations[i], journey.vehicles[i], segState, activeColor);
                 }
 
-                // 3. Draw stations (stagger above/below on narrow mobile routes with 4+ stations to prevent overlap)
+                // 3. Draw stations (on narrow mobile with 4+ stations, stagger into two tidy rows BELOW track so sky above is 100% open for vehicles & couple avatars!)
                 const compactMobile = isMobile && stations.length >= 5;
                 stations.forEach((st, idx) => {
                     const isActive = (currentStage - 1) === idx || (currentStage > maxStage && idx === stations.length - 1);
                     const isPassed = (currentStage - 1) > idx || currentStage > maxStage;
-                    const staggerAbove = isMobile && stations.length >= 4 && (idx % 2 === 1);
-                    drawStation(pts[idx].x, pts[idx].y, st, isActive, isPassed, activeColor, staggerAbove, compactMobile);
+                    const placement = (isMobile && stations.length >= 4 && (idx % 2 === 1)) ? 'below-low' : 'below';
+                    drawStation(pts[idx].x, pts[idx].y, st, isActive, isPassed, activeColor, placement, compactMobile);
                 });
 
                 // 4. Draw waiting character + moving vehicle + character avatar(s)
@@ -3372,7 +3454,7 @@
             const maxStage = getMaxStages(journey);
             if (currentStage === 0 || currentStage > maxStage) return;
 
-            progress += maxStage >= 5 ? 0.0085 : 0.0068;
+            progress += maxStage >= 5 ? 0.0074 : 0.0068;
             if (progress > 1) progress = 1;
             drawTimeline();
 
